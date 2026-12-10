@@ -240,9 +240,22 @@ func _valuta(sq: int, smin: int, tot: int, resto: int) -> float:
 	# posizione per la prossima curva: corsia adatta alla velocità che si avrà
 	var dc := P.alla_curva(sq)
 	var vm := _vm
-	if dc > 0 and dc < vm + 2:
-		var s_l: int = Dati.SICURE[P.corsia(sq) - 1]
-		v -= maxf(0.0, vm - s_l) * 0.25 * (1.0 - float(_car.aggr) * 0.5)
+	if dc >= 0 and dc < vm + 2:
+		var L := P.corsia(sq)
+		var s_l: int = Dati.SICURE[L - 1]
+		if s_l < vm:
+			v -= (vm - s_l) * 0.25 * (1.0 - float(_car.aggr) * 0.5)
+		else:
+			# la corsia giusta è la più interna che regge (quasi) la propria velocità: ogni corsia più
+			# esterna allunga la curva di 3 caselle senza far andare più forte
+			var giusta := 8
+			for k in range(1, 9):
+				if Dati.SICURE[k - 1] >= vm - 1:
+					giusta = k
+					break
+			v -= maxi(0, L - giusta) * 1.3
+		if L == 8:
+			v -= 1.5   # contro il muro una sbandata o uno scarto ribaltano
 	# arrivo
 	if float(b.s_tot) + prog >= Motore.TRAGUARDO:
 		v += 30.0

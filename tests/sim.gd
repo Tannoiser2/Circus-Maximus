@@ -10,6 +10,7 @@ func _init() -> void:
 	var vittorie := {}
 	var turni := 0
 	var ribaltate := 0
+	var corsie := {}
 	for k in n:
 		var bighe := []
 		for i in 8:
@@ -30,6 +31,10 @@ func _init() -> void:
 			var f: String = att[0]
 			var r := ia.decidi(f)
 			var e := m.rispondi(r)
+			var bb := m.biga(f)
+			if bb.size() > 0 and bb.sq >= 0 and m.P.in_curva(bb.sq) and m.P.c[bb.sq].tipo == "curva":
+				var L := m.P.corsia(bb.sq)
+				corsie[L] = int(corsie.get(L, 0)) + 1
 			if e != "":
 				print("ERRORE ", e, " ", m.st.richiesta)
 				break
@@ -42,5 +47,12 @@ func _init() -> void:
 		vittorie[v] = vittorie.get(v, 0) + 1
 		if OS.get_environment("CRONACA") != "": for l in m.st.cronaca: print("  ", l)
 		print("corsa %d: %d turni, vince %s, classifica %s, passi %d" % [k, m.st.turno, v, m.st.classifica, passi])
+	var ks := corsie.keys()
+	ks.sort()
+	var tot := 0
+	for k2 in ks: tot += corsie[k2]
+	var h := ""
+	for k2 in ks: h += "%d:%d%% " % [k2, 100 * corsie[k2] / maxi(1, tot)]
+	print("corsie in curva ", h)
 	print("media turni %.1f, fuori corsa %d, vittorie %s, tempo %d ms" % [float(turni) / n, ribaltate, vittorie, Time.get_ticks_msec() - t0])
 	quit()

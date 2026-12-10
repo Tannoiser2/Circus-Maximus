@@ -627,6 +627,16 @@ Per difendersi, frenare costa 2 di resistenza e una casella; schivare costa pass
 - Gli [b]aurighi a piedi[/b] vanno evitati: investirne uno costa un dado di passi.
 - I [b]colpi critici[/b] rendono la frustata all'auriga più pericolosa: con un auriga fragile (poche ferite) tieniti lontano dagli avversari aggressivi.
 
+# Dai tornei e dai giocatori esperti
+
+- [b]Ruota danneggiata? Sotto i 14 passi.[/b] Con una ruota danneggiata ogni fase da 14 passi o più, e ogni sforzo in curva, fa controllare la ruota: con 5 danni cede una volta su sei. Meglio correre a 13 finché non si è vicini al traguardo, e niente frusta che porti a 14.
+- [b]Il trucco della corsia 1.[/b] Fermarsi appena prima della curva nella corsia interna e attraversarla tutta in un turno a 8: sei caselle e la curva è fatta. Conviene soprattutto alle squadre lente.
+- [b]Se non serve, non stare contro il muro.[/b] Nelle corsie 1 e 8 una frustata che fa scartare, o una sbandata, ti manda contro il muro. Nelle corsie 7 e 8 anche la doppia sbandata della tabella dello sforzo è un ribaltamento.
+- [b]Frusta i cavalli di chi sta per entrare in curva.[/b] Al turno dopo deve aggiungere passi alla sua velocità e prende la curva troppo forte. Allo stesso modo, se frustano i tuoi vicino a una curva, conviene schivare o frenare.
+- [b]La frusta porta in curva lo sforzo.[/b] I passi presi con la frusta contano per la tabella dello sforzo: molti ribaltamenti dei tornei vengono da una frustata data prima di una curva.
+- [b]Bighe leggere schivano, bighe pesanti colpiscono.[/b] Nelle finali dei tornei vincono spesso i carri pesanti con le falci, che fanno da guardiani: si mettono di traverso nella corsia giusta e speronano i cavalli di chi passa. Il carro leggero veloce invece evita gli scambi di colpi.
+- [b]Lasciarsi passare e colpire.[/b] Quando una biga veloce scappa, chi è dietro può aspettare di essere doppiato o superato e attaccarla mentre passa.
+
 # Nella stagione
 
 Non vince chi vince più corse ma chi ha più sesterzi: scommetti sulla tua biga quando è sana e forte, fai riposare quelle ferite (guariscono di un punto a corsa), spendi l'esperienza per alzare il modificatore dell'auriga (25 punti), che migliora quasi ogni tiro. Un po' di sorveglianza protegge dalle fazioni che ti invidiano.

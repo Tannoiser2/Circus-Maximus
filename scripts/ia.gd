@@ -118,6 +118,8 @@ func velocita(b: Dictionary) -> int:
 			mf = maxi(0, v - 3)
 		var p := piano(b, mf, false)
 		var val: float = p.valore - (0.02 * (vmax - v))
+		if mf >= 14:
+			val -= _rischio_ruote(b) * _costo_ribalta(b)
 		if val > best:
 			best = val
 			migliore = v
@@ -126,6 +128,25 @@ func velocita(b: Dictionary) -> int:
 	if vicini >= 2 and P.alla_curva(b.sq) < vmax + 4:
 		migliore = mini(vmax, migliore + (2 if car.aggr > 0.6 else 1))
 	return migliore
+
+## Probabilità che una ruota danneggiata ceda in un controllo (7.43: due dadi minori dei danni).
+func _rischio_ruote(b: Dictionary) -> float:
+	var p := 0.0
+	for i in 2:
+		var d := int(b.ruote[i])
+		if d <= 0:
+			continue
+		var minori := 0
+		for a in range(1, 7):
+			for c in range(1, 7):
+				if a + c < d:
+					minori += 1
+		p = 1.0 - (1.0 - p) * (1.0 - minori / 36.0)
+	return p
+
+## Quanto costa ribaltarsi, in caselle: tutta la corsa che resta (fino a un massimo).
+func _costo_ribalta(b: Dictionary) -> float:
+	return clampf(_resto_gara(b) * 0.7, 25.0, 90.0)
 
 func _vicini(b: Dictionary, raggio: int) -> int:
 	var n := 0
@@ -139,6 +160,9 @@ func _vicini(b: Dictionary, raggio: int) -> int:
 func sforzo(b: Dictionary) -> bool:
 	var w := _peso_resistenza(b)
 	if int(b.res) < 6:
+		return false
+	# con una ruota danneggiata la frusta che porta a 14 passi o più fa controllare la ruota (7.41)
+	if _rischio_ruote(b) > 0.0 and int(b.scritta) < 14 and _resto_gara(b) > 15.0:
 		return false
 	# a fine corsa si usa tutta la resistenza
 	if _resto_gara(b) < 45.0:
@@ -234,7 +258,9 @@ func _valuta(sq: int, smin: int, tot: int, resto: int) -> float:
 	if smin < 99 and tot > smin:
 		var punti := tot - smin
 		v -= punti * w
-		v -= rischio(punti, int(b.cdm)) * (1.0 + float(_car.prud))
+		v -= rischio(punti, int(b.cdm), P.corsia(sq)) * (1.0 + float(_car.prud))
+		# lo sforzo in curva fa controllare le ruote danneggiate
+		v -= _rischio_ruote(b) * _costo_ribalta(b)
 		if int(b.res) <= 0:
 			v -= 200.0
 	# posizione per la prossima curva: corsia adatta alla velocità che si avrà
@@ -263,11 +289,16 @@ func _valuta(sq: int, smin: int, tot: int, resto: int) -> float:
 
 ## Costo atteso della tabella dello sforzo con quei punti (3 dadi meno il modificatore).
 static var _cache_rischio := {}
-static func rischio(punti: int, cdm: int) -> float:
-	var k := punti * 100 + cdm + 50
+static func rischio(punti: int, cdm: int, corsia := 4) -> float:
+	var k := punti * 1000 + (cdm + 50) * 10 + clampi(corsia, 1, 8)
 	if _cache_rischio.has(k):
 		return _cache_rischio[k]
 	var costi := {"-": 0.0, "S": 2.0, "SS": 4.5, "J": 4.0, "LH": 5.0, "RH": 5.0, "FP": 70.0}
+	# vicino al muro esterno la sbandata diventa un ribaltamento
+	if corsia >= 8:
+		costi.S = 70.0
+	if corsia >= 7:
+		costi.SS = 70.0
 	var tot := 0.0
 	for a in range(1, 7):
 		for b in range(1, 7):
@@ -341,7 +372,13 @@ func _miglior_attacco(b: Dictionary, opz: Array, p: Dictionary, resto: int) -> D
 		var g := 0.0
 		match o.tipo:
 			"frusta_cavalli":
-				g = 0.6 + (0.9 if P.in_curva(d.sq) or P.alla_curva(d.sq) < 5 else 0.0)
+				# il trucco dei giocatori esperti: frustare i cavalli di chi sta per entrare in curva, così
+				# al turno dopo deve aggiungere passi e la prende troppo forte
+				g = 0.5
+				var dc := P.alla_curva(d.sq)
+				var sic_d: int = Dati.SICURE[Ld - 1]
+				if P.in_curva(d.sq) or (dc >= 0 and dc < m.vel_massima(d) + 4):
+					g += 0.9 + (1.2 if m.vel_massima(d) > sic_d else 0.4)
 			"frusta_auriga":
 				g = 1.0 + vuln * 1.2 - (1.5 if _resto_gara(b) > 60.0 else 0.6)
 			"sperona_cavalli":
@@ -367,9 +404,11 @@ func difesa(b: Dictionary, q: Dictionary) -> String:
 	var tipo: String = q.get("attacco", "")
 	var a := m.biga(q.get("attaccante", ""))
 	var w := _peso_resistenza(b)
-	# la frustata ai cavalli fa poco: si tiene
+	# la frustata ai cavalli fa poco, salvo vicino a una curva (passi in più obbligati al turno dopo)
 	if tipo == "frusta_cavalli":
-		return "tieni"
+		var dc := P.alla_curva(b.sq)
+		if not (P.in_curva(b.sq) or (dc >= 0 and dc < m.vel_massima(b) + 4)):
+			return "tieni"
 	if tipo == "sperona_carro" and int(b.carro) == 2 and not a.is_empty() and int(a.carro) < 2:
 		return "tieni"
 	# scartare costa passi del turno dopo, frenare 2 di resistenza

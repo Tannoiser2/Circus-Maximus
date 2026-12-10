@@ -1,0 +1,13 @@
+{
+  "titolo": "Circus Maximus",
+  "sottotitolo": "corse di bighe nell'antica Roma",
+  "descrizione": "Il classico Avalon Hill (2a edizione): quattro cavalli, un carro e un auriga da portare vivi al traguardo dopo tre giri del Circo Massimo. Si scrive la velocità, si frusta la squadra, si prendono le curve senza ribaltarsi, e si frustano o speronano gli avversari. Gioco base, gioco avanzato (relitti, cavalli in fuga, aurighi trascinati, colpi critici), stagione di dieci corse con scuderia, scommesse e colpi bassi, e le regole facoltative del General. Tabellone in italiano in 2D e Circo Massimo in 3D con spalti, spina, quadrighe animate e polvere; tabelle animate che si fermano sul tiro uscito, replay continuo. Fino a 8 bighe, fazioni guidate dal computer, online, oppure con la pista sulla TV e le decisioni sul telefono tramite QR code. Tutorial guidato e regolamento completo in italiano.",
+  "online": true,
+  "sezione": "conversione",
+  "ordine": 13,
+  "bgg": 244,
+  "generi": [
+    "Sport e corse",
+    "Storici"
+  ]
+}

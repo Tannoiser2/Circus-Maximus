@@ -2,8 +2,8 @@
 """Controlla che ogni carattere usato nei testi del gioco esista nei font (niente quadratini).
 
 Uso: python3 tools/controlla_glifi.py
-Legge le stringhe di scripts/*.gd e della pagina dei telefoni e le confronta con Racing Sans One (titoli)
-e Barlow Condensed (testi). I titoli (UI.testo(..., true), h1, h2, .grande, .dado) devono stare in entrambi.
+Legge le stringhe di scripts/*.gd e della pagina dei telefoni e le confronta con i font del gioco:
+Cinzel (titoli), Marcellus (testi e pulsanti), EB Garamond (regolamento e tutorial).
 Esce con errore se manca qualcosa.
 """
 import glob, json, os, re, sys
@@ -21,13 +21,9 @@ for f in [R + '/web/js/telefono.js', R + '/web/shell.html', R + '/web/telefono.h
     testi += re.findall(r"'((?:[^'\\]|\\.)*)'", src)
     testi += re.findall(r'`([^`]*)`', src, re.S)
     testi += re.findall(r'>([^<>{}]+)<', src)
-# i nomi dei circuiti e dei piloti finiscono nei titoli
-for f in glob.glob(R + '/assets/piste/*.json'):
-    testi.append(json.load(open(f, encoding='utf-8'))['nome'])
-    testi.append(json.load(open(f, encoding='utf-8'))['nome'].upper())
 caratteri = set(''.join(testi)) - set('\n\t\r')
 errori = 0
-for font in ['RacingSansOne-Regular.ttf', 'BarlowCondensed-Bold.ttf', 'BarlowCondensed-Medium.ttf']:
+for font in ['Cinzel[wght].ttf', 'Marcellus-Regular.ttf', 'EBGaramond[wght].ttf']:
     cmap = TTFont(R + '/assets/font/' + font).getBestCmap()
     manca = sorted(ch for ch in caratteri if ord(ch) not in cmap and ord(ch) > 31)
     if manca:

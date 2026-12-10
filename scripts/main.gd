@@ -515,6 +515,7 @@ func _eventi(ev: Array) -> void:
 			"arrivo":
 				rete.suono("arrivo")
 			"attiva":
+				rete.suono("zoccoli")
 				if mondo and _chi(e.f) == "schermo":
 					mondo.inquadra_biga(e.f)
 				if registro:

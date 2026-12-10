@@ -1,0 +1,49 @@
+@font-face { font-family: 'Cinzel'; src: url('../font/Cinzel[wght].ttf'); font-weight: 400 900; }
+@font-face { font-family: 'Marcellus'; src: url('../font/Marcellus-Regular.ttf'); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: #2a1510; color: #2a1c10; font-family: 'Marcellus', serif; font-size: 19px; overscroll-behavior: none; }
+body { min-height: 100vh; padding: env(safe-area-inset-top) 10px calc(12px + env(safe-area-inset-bottom)) 10px;
+  background: radial-gradient(circle at 50% 20%, #5a2a1c, #2a1510 75%); }
+#app { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; min-width: 280px; }
+h1 { font-family: 'Cinzel', serif; font-weight: 800; color: #dbad3d; font-size: 38px; margin: 14px 0 0 0; text-align: center;
+  text-shadow: 0 2px 6px #000; letter-spacing: 1px; }
+h2 { font-family: 'Cinzel', serif; font-weight: 700; font-size: 22px; margin: 0 0 6px 0; color: #5c1429; }
+.sotto { text-align: center; color: #e8d6a8; margin: 0; }
+.box { background: #f7eecd; border: 3px solid #8c6130; border-radius: 14px; padding: 12px; min-width: 0; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.box.tocca { border-color: #dbad3d; box-shadow: 0 0 16px rgba(219,173,61,.6); }
+label { display: block; color: #5c4630; margin-bottom: 4px; }
+input { width: 100%; font: inherit; font-size: 26px; padding: 10px 12px; border-radius: 10px; border: 2px solid #8c6130; background: #fbf6e6; color: #2a1c10; }
+input.codice { text-transform: uppercase; letter-spacing: 8px; text-align: center; font-family: 'Cinzel', serif; font-size: 38px; }
+button { font: inherit; color: #fbf3df; border: 2px solid #dbad3d; border-radius: 12px; padding: 10px 12px; background: #9e3d24;
+  width: 100%; font-size: 22px; cursor: pointer; min-height: 52px; margin-top: 6px; }
+button:active { transform: scale(.98); filter: brightness(.85); }
+button.porpora { background: #5c1429; }
+button.verde { background: #3d7838; }
+button.scelto { background: #5c1429; box-shadow: inset 0 0 0 3px #dbad3d; }
+button:disabled { background: #7a6a5a; border-color: #a09080; }
+.errore { color: #a52a1a; text-align: center; min-height: 22px; }
+.testa { display: flex; gap: 10px; align-items: center; color: #fbf3df; border-radius: 12px; padding: 8px 12px; border: 3px solid #dbad3d; }
+.testa .nome { font-family: 'Cinzel', serif; font-weight: 700; font-size: 26px; flex: 1 1 auto; min-width: 0; }
+.testa .dati { font-size: 17px; text-align: right; }
+.riga { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-width: 0; }
+.riga span:first-child { min-width: 120px; }
+.caselle { display: flex; gap: 3px; flex-wrap: nowrap; }
+.caselle i { width: 16px; height: 16px; border: 1px solid #2a1c10; background: #fbf6e6; display: inline-block; position: relative; }
+.caselle i.nero { background: #2a1c10; }
+.caselle i.x { background: #e9c0b0; }
+.caselle i.x::after { content: ''; position: absolute; inset: 1px; background: linear-gradient(45deg, transparent 44%, #9e3d24 45%, #9e3d24 55%, transparent 56%),
+  linear-gradient(-45deg, transparent 44%, #9e3d24 45%, #9e3d24 55%, transparent 56%); }
+.barra { height: 16px; background: #d9c9a2; border: 1px solid #2a1c10; border-radius: 4px; overflow: hidden; flex: 1 1 auto; min-width: 100px; }
+.barra b { display: block; height: 100%; background: #3d7838; }
+.numero { font-family: 'Cinzel', serif; font-size: 64px; font-weight: 800; color: #5c1429; text-align: center; min-width: 120px; }
+.piu { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.piu button { width: 76px; font-size: 34px; margin: 0; }
+input[type=range] { width: 100%; height: 36px; }
+.ordine { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.ordine b { padding: 2px 6px; border-radius: 6px; font-size: 15px; border: 2px solid transparent; min-width: 38px; text-align: center; }
+.ordine b.ora { border-color: #dbad3d; }
+.ordine b.fatto { opacity: .45; }
+.cronaca { font-size: 15px; color: #4a3a28; }
+.cronaca div { border-bottom: 1px dotted #c8b48a; padding: 2px 0; }
+.tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tre button { font-size: 17px; min-height: 46px; padding: 6px; margin: 0; }

@@ -451,6 +451,13 @@ func _parti(b: Dictionary) -> void:
 	b.velocita_corrente = mf
 	b.mosso = true
 	b._fase = "passi"
+	b._ruote_controllate = false
+	b._ruote_curva = false
+	# 7.41 ruota già danneggiata: controllo a ogni movimento da 14 passi in su
+	if mf >= 14:
+		_controlla_ruote_danneggiate(b)
+		if b.stato != "corre":
+			return
 	# relitto sulla casella: si deve superare
 	var r := relitto_in(b.sq)
 	if not r.is_empty():
@@ -757,6 +764,12 @@ func _controlla_curva(b: Dictionary) -> void:
 			_esaurita(b)
 	if minimo < int(b.curva_min):
 		b.curva_min = minimo
+		# 7.41 sforzo in curva con una ruota danneggiata: anche il controllo della ruota (una volta per movimento)
+		if b.stato == "corre" and not b.get("_ruote_curva", false):
+			b._ruote_curva = true
+			_controlla_ruote_danneggiate(b)
+			if b.stato != "corre":
+				return
 		_tabella_sforzo(b, eccesso)
 
 func _tabella_sforzo(b: Dictionary, punti: int) -> void:
@@ -1235,6 +1248,13 @@ func _danno_ruota(b: Dictionary, w: int, p: int) -> void:
 		return
 	if p >= 2:
 		_controlla_ruota(b, w)
+
+func _controlla_ruote_danneggiate(b: Dictionary) -> void:
+	b._ruote_controllate = true
+	for w in 2:
+		if int(b.ruote[w]) > 0 and b.stato == "corre":
+			_log("%s controlla la ruota %s danneggiata." % [nome(b), "sinistra" if w == 0 else "destra"])
+			_controlla_ruota(b, w)
 
 ## 7.43 controllo della ruota danneggiata.
 func _controlla_ruota(b: Dictionary, w: int) -> void:

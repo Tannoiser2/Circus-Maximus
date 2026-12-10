@@ -1,12 +1,13 @@
 class_name Mondo3D
 extends SubViewportContainer
 ## Il Circo in 3D: il tabellone come pista, le quadrighe (biga, quattro cavalli, auriga) animate, la spina con le
-## mete, l'obelisco, le uova e i delfini dei giri, e qualche comparsa che acclama. Telecamera: trascinare sposta,
+## mete, l'obelisco, le uova e i delfini dei giri, la città intorno (Dintorni3D) e la folla sugli spalti. Telecamera: trascinare sposta,
 ## rotella o pizzico avvicina, tasto destro o due dita ruotano (anche il tocco su iPad). Le pedine non guardano
 ## mai la telecamera: restano ferme sul tavolo con il loro orientamento.
 
 signal casella_toccata(id: int)
 signal biga_toccata(f: String)
+signal casella_sopra(id: int)
 
 const K := 0.02             # metri per pixel del tabellone
 const SCALA_Q := 0.75       # scala delle quadrighe
@@ -27,6 +28,13 @@ var quadrighe := {}          # f -> {nodo, cavalli: [Node3D], auriga, biga, ...}
 var relitti := {}            # chiave -> Node3D
 var evid_nodo: MeshInstance3D
 var evidenzia := []
+var percorso := []
+var percorso_testo := ""
+var tocco_dito := false
+var _sopra := -2
+var _percorso_fatto := []
+var perc_nodo: MeshInstance3D
+var perc_lab: Label3D
 var segnalini := {"uova": [], "delfini": []}
 var scene := {}
 var segui := ""
@@ -51,6 +59,7 @@ func _ready() -> void:
 	var circo := Circo3D.new(P, radice, a3d, K)
 	segnalini = circo.costruisci()
 	scene.marmo = circo.mat.marmo
+	Dintorni3D.new(P, radice, a3d, circo).costruisci()
 	_comparse()
 	cam = Camera3D.new()
 	cam.fov = 45
@@ -66,6 +75,25 @@ func _ready() -> void:
 	evid_nodo.material_override = mt
 	evid_nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	radice.add_child(evid_nodo)
+	perc_nodo = MeshInstance3D.new()
+	var mp := StandardMaterial3D.new()
+	mp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mp.albedo_color = Color(0.96, 0.78, 0.2)
+	mp.cull_mode = BaseMaterial3D.CULL_DISABLED
+	perc_nodo.material_override = mp
+	perc_nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	radice.add_child(perc_nodo)
+	perc_lab = Label3D.new()
+	perc_lab.font = Tema.titolo()
+	perc_lab.font_size = 96
+	perc_lab.pixel_size = 0.01
+	perc_lab.outline_size = 18
+	perc_lab.modulate = Color(1, 0.92, 0.6)
+	perc_lab.outline_modulate = Color(0.15, 0.08, 0.02)
+	perc_lab.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	perc_lab.rotation_degrees.x = -90
+	perc_lab.visible = false
+	radice.add_child(perc_lab)
 	vista_iniziale()
 
 func vista_iniziale() -> void:
@@ -88,6 +116,7 @@ func _ambiente() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.55, 0.66, 0.78)
+	Dintorni3D.cielo(env)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.80, 0.80, 0.82)
 	env.ambient_light_energy = 0.42
@@ -154,13 +183,10 @@ func _comparse() -> void:
 	var yb := P.CY + 925.0 + 13.0
 	var posti := [
 		["editore", Vector2(2500, yp - 60), PI * 0.5, "saluto", 4.2],
-		["centurione", Vector2(2350, yp), PI * 0.5, "acclama", 1.6],
 		["legionario", Vector2(2650, yp), PI * 0.5, "fermo", 1.6],
-		["gladiatore", Vector2(3500, yp), PI * 0.5, "acclama", 1.6],
 		["lanciere", Vector2(4100, yp), PI * 0.5, "fermo", 1.6],
 		["legionario", Vector2(2600, yb), -PI * 0.5, "fermo", 1.6],
-		["gladiatore", Vector2(3300, yb), -PI * 0.5, "acclama", 1.6],
-		["centurione", Vector2(4000, yb), -PI * 0.5, "acclama", 1.6],
+		["lanciere", Vector2(4000, yb), -PI * 0.5, "fermo", 1.6],
 		["lanciere", Vector2(2900, P.CY), 0.0, "fermo", 0.9],
 		["legionario", Vector2(3500, P.CY), PI, "fermo", 0.9],
 	]
@@ -299,7 +325,7 @@ func _crea_quadriga(b: Dictionary) -> Dictionary:
 ## Sabbia che si alza dietro gli zoccoli e le ruote quando la quadriga corre.
 func _polvere(forza := 1.0) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = int(46 * forza)
+	p.amount = int(70 * forza)
 	p.lifetime = 1.5
 	p.emitting = false
 	p.local_coords = false
@@ -320,7 +346,7 @@ func _polvere(forza := 1.0) -> CPUParticles3D:
 	cs.add_point(Vector2(1, 1.6))
 	p.scale_amount_curve = cs
 	var g := Gradient.new()
-	g.set_color(0, Color(0.84, 0.74, 0.56, 0.55))
+	g.set_color(0, Color(0.84, 0.74, 0.56, 0.7))
 	g.set_color(1, Color(0.84, 0.74, 0.56, 0.0))
 	p.color_ramp = g
 	var q := QuadMesh.new()
@@ -409,6 +435,7 @@ func _process(dt: float) -> void:
 	_aggiorna_relitti()
 	_aggiorna_segnalini(dt)
 	_aggiorna_evidenzia()
+	_aggiorna_percorso()
 	if segui != "" and m.biga(segui).size() > 0:
 		var po2 = anim.pose(segui)
 		if not po2.is_empty():
@@ -476,6 +503,41 @@ func _aggiorna_segnalini(dt: float) -> void:
 		var voluto := -1.3 if i < td else 0.0
 		dl.rotation.x = lerpf(dl.rotation.x, voluto, clampf(dt * 3.0, 0, 1))
 
+## La rotta: un nastro d'oro sulla sabbia dalla biga alla meta.
+func _aggiorna_percorso() -> void:
+	if percorso == _percorso_fatto:
+		return
+	_percorso_fatto = percorso.duplicate()
+	if percorso.size() < 2:
+		perc_nodo.mesh = null
+		perc_lab.visible = false
+		return
+	var pts := []
+	for x in percorso:
+		pts.append(P.centro(int(x)))
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := 22.0
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var n := (b - a).normalized().orthogonal() * w
+		for v in [a - n, a + n, b + n, a - n, b + n, b - n]:
+			im.surface_add_vertex(a3d(v, 0.13))
+	var fine: Vector2 = pts[pts.size() - 1]
+	for k in 16:
+		var a1 := TAU * k / 16.0
+		var a2 := TAU * (k + 1) / 16.0
+		im.surface_add_vertex(a3d(fine, 0.14))
+		im.surface_add_vertex(a3d(fine + Vector2(cos(a1), sin(a1)) * 45.0, 0.14))
+		im.surface_add_vertex(a3d(fine + Vector2(cos(a2), sin(a2)) * 45.0, 0.14))
+	im.surface_end()
+	perc_nodo.mesh = im
+	perc_lab.text = percorso_testo
+	perc_lab.position = a3d(fine, 0.6) + Vector3(0, 0.6, 0)
+	perc_lab.rotation = Vector3(-PI * 0.5, yaw, 0)
+	perc_lab.visible = percorso_testo != ""
+
 func _aggiorna_evidenzia() -> void:
 	var im := ImmediateMesh.new()
 	if evidenzia.is_empty():
@@ -485,7 +547,7 @@ func _aggiorna_evidenzia() -> void:
 	for e in evidenzia:
 		var poly: Array = P.c[int(e.sq)].poly
 		var col: Color = e.col
-		col.a = 0.55
+		col.a = 0.35 if e.get("debole", false) else 0.55
 		var c := Vector2.ZERO
 		for p in poly:
 			c += Vector2(p[0], p[1])
@@ -525,6 +587,8 @@ func inquadra_biga(f: String) -> void:
 	_aggiorna_cam()
 
 func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
 			_tocchi[ev.index] = ev.position
@@ -535,6 +599,7 @@ func _gui_input(ev: InputEvent) -> void:
 		else:
 			_tocchi.erase(ev.index)
 			if _tocchi.is_empty() and not _trascinato:
+				tocco_dito = true
 				_tocco(ev.position)
 			_gesto = {}
 		accept_event()
@@ -572,11 +637,17 @@ func _gui_input(ev: InputEvent) -> void:
 				_premuto = ev.position
 				_trascinato = false
 			elif not _trascinato and _tocchi.is_empty():
+				tocco_dito = false
 				_tocco(ev.position)
 		elif ev.button_index == MOUSE_BUTTON_RIGHT:
 			_destro = ev.pressed
 		accept_event()
 	elif ev is InputEventMouseMotion:
+		if ev.button_mask == 0 and _tocchi.is_empty() and not _destro:
+			var sq := _casella_evidenziata(_a_terra(ev.position))
+			if sq != _sopra:
+				_sopra = sq
+				casella_sopra.emit(sq)
 		if _destro:
 			yaw -= ev.relative.x * 0.006
 			pitch += ev.relative.y * 0.004
@@ -600,22 +671,31 @@ func _sposta(d: Vector2) -> void:
 	bersaglio += (-dx * d.x - dz * d.y) * f
 	_aggiorna_cam()
 
-func _tocco(p: Vector2) -> void:
+func _a_terra(p: Vector2) -> Vector2:
 	var sc := Vector2(vp.size) / size
 	var pv := p * sc
 	var o := cam.project_ray_origin(pv)
 	var dr := cam.project_ray_normal(pv)
 	if absf(dr.y) < 0.0001:
-		return
+		return Vector2(-99999, -99999)
 	var t := -o.y / dr.y
-	var q := a2d(o + dr * t)
+	return a2d(o + dr * t)
+
+func _casella_evidenziata(q: Vector2) -> int:
 	for e in evidenzia:
 		var poly := PackedVector2Array()
 		for pp in P.c[int(e.sq)].poly:
 			poly.append(Vector2(pp[0], pp[1]))
 		if Geometry2D.is_point_in_polygon(q, poly):
-			casella_toccata.emit(int(e.sq))
-			return
+			return int(e.sq)
+	return -1
+
+func _tocco(p: Vector2) -> void:
+	var q := _a_terra(p)
+	var sq := _casella_evidenziata(q)
+	if sq >= 0:
+		casella_toccata.emit(sq)
+		return
 	if m:
 		for b in m.st.bighe:
 			var po = anim.pose(b.f)

@@ -400,6 +400,7 @@ func _crea_vista() -> void:
 		area_vista.add_child(mondo)
 		mondo.collega(m, anim)
 		mondo.casella_toccata.connect(_casella)
+		mondo.casella_sopra.connect(_mostra_rotta)
 		mondo.biga_toccata.connect(_seleziona)
 	else:
 		tav = Tavolo2D.new()
@@ -408,6 +409,7 @@ func _crea_vista() -> void:
 		tav.m = m
 		tav.anim = anim
 		tav.casella_toccata.connect(_casella)
+		tav.casella_sopra.connect(_mostra_rotta)
 		tav.biga_toccata.connect(_seleziona)
 	tab_anim = TabellaAnim.new()
 	area_vista.add_child(tab_anim)
@@ -447,6 +449,9 @@ func _process(dt: float) -> void:
 		return
 	if modo == "ospite":
 		_mostra_richiesta()
+		return
+	if not _rotta_coda.is_empty():
+		_avanza_rotta()
 		return
 	if anim.occupato() and not veloce:
 		return
@@ -637,6 +642,11 @@ func _rispondi(r: Dictionary) -> void:
 func _comandi_vuoti() -> void:
 	for c in comandi.get_children():
 		c.queue_free()
+	_rotte = {}
+	if tav:
+		tav.percorso = []
+	if mondo:
+		mondo.percorso = []
 	if tav:
 		tav.evidenzia = []
 	if mondo:
@@ -716,7 +726,9 @@ func _comandi_passo(f: String) -> void:
 	var opz := m.opzioni_passo(b)
 	_opz_correnti = opz
 	_intestazione(f, "%s muove: passi %d di %d" % [Dati.NOMI_FAZIONI[f], int(b.mf) - int(b.mf_usati), int(b.mf)])
-	comandi.add_child(Tema.etichetta("Tocca una casella colorata sul tabellone o un pulsante. Tutti i passi vanno usati.", 20, Tema.INCHIOSTRO, null, true))
+	_rotte = Rotte.calcola(m, b)
+	_rotta_vista = -1
+	comandi.add_child(Tema.etichetta("Passa sopra una casella dorata per vedere la rotta e clicca per andarci con un solo tocco (con il dito: tocca una volta per vederla, due per partire). Tutti i passi vanno usati.", 19, Tema.INCHIOSTRO, null, true))
 	var ev := []
 	var griglia := VBoxContainer.new()
 	comandi.add_child(griglia)
@@ -746,10 +758,67 @@ func _comandi_passo(f: String) -> void:
 		_rispondi(r)
 		cfg_temporaneo_auto(f))
 	comandi.add_child(auto)
+	var vicine := {}
+	for e in ev:
+		vicine[int(e.sq)] = true
+	for sq in _rotte:
+		if not vicine.has(sq):
+			ev.append({"sq": sq, "col": Color(0.55, 0.88, 1.0), "debole": true})
 	if tav:
 		tav.evidenzia = ev
 	if mondo:
 		mondo.evidenzia = ev
+
+## Rotte: anteprima al passaggio del mouse (o al primo tocco del dito) e mossa con un clic.
+var _rotte := {}
+var _rotta_vista := -1
+var _rotta_coda := []
+var _rotta_f := ""
+
+func _mostra_rotta(sq: int) -> void:
+	_rotta_vista = sq
+	var perc := []
+	var testo := ""
+	if sq >= 0 and _rotte.has(sq) and m.st.richiesta.get("tipo", "") == "passo":
+		var b := m.biga(m.st.attiva)
+		perc.append(int(b.sq))
+		for p in _rotte[sq].passi:
+			perc.append(int(p.sq))
+		var resto: int = int(b.mf) - int(b.mf_usati) - int(_rotte[sq].costo)
+		testo = "%d passi" % int(_rotte[sq].costo) + (", ne restano %d" % resto if resto > 0 else "")
+		var sic: int = int(_rotte[sq].sicura)
+		if sic < 99 and int(b.mf_tot) > sic:
+			testo += " · sforzo %d!" % (int(b.mf_tot) - sic)
+	for v in [tav, mondo]:
+		if v:
+			v.percorso = perc
+			v.percorso_testo = testo
+			if v is Tavolo2D:
+				v.queue_redraw()
+
+func _parti_rotta(sq: int) -> void:
+	var f: String = m.st.attiva
+	_rotta_coda = _rotte[sq].passi.duplicate()
+	_rotta_f = f
+	_mostra_rotta(-1)
+	_avanza_rotta()
+
+## Esegue il passo successivo della rotta se il motore chiede ancora un passo a quella biga e la mossa è
+## ancora possibile; altrimenti la rotta si ferma e si torna a scegliere (curva, sbandata, attacco...).
+func _avanza_rotta() -> void:
+	if _rotta_coda.is_empty():
+		return
+	var q: Dictionary = m.st.richiesta
+	if q.get("tipo", "") != "passo" or m.st.attiva != _rotta_f:
+		_rotta_coda = []
+		return
+	var p: Dictionary = _rotta_coda.pop_front()
+	for o in m.opzioni_passo(m.biga(_rotta_f)):
+		if o.k == p.k and int(o.sq) == int(p.sq):
+			_rispondi({"op": o})
+			return
+	_rotta_coda = []
+	_richiesta_mostrata = "?"
 
 ## «Finisci la mossa col computer»: il resto dei passi di questa fase li decide il computer.
 var _auto_fino := {}
@@ -768,11 +837,21 @@ func _ripristina_auto() -> void:
 
 func _casella(sq: int) -> void:
 	if sq < 0:
+		_mostra_rotta(-1)
+		return
+	if m.st.richiesta.get("tipo", "") != "passo":
 		return
 	for o in _opz_correnti:
-		if o.k != "attacco" and o.k != "freno" and int(o.sq) == sq and m.st.richiesta.get("tipo", "") == "passo":
+		if o.k != "attacco" and o.k != "freno" and int(o.sq) == sq:
+			_mostra_rotta(-1)
 			_rispondi({"op": o})
 			return
+	if _rotte.has(sq):
+		var dito: bool = (tav != null and tav.tocco_dito) or (mondo != null and mondo.tocco_dito)
+		if dito and _rotta_vista != sq:
+			_mostra_rotta(sq)
+			return
+		_parti_rotta(sq)
 
 # ============================================================== finestre
 
@@ -963,15 +1042,26 @@ func _finestra_velocita(f: String) -> void:
 	h.add_child(meno)
 	h.add_child(num)
 	h.add_child(piu)
-	meno.pressed.connect(func(): val[0] = maxi(0, val[0] - 1); num.text = str(val[0]))
-	piu.pressed.connect(func(): val[0] = mini(vm, val[0] + 1); num.text = str(val[0]))
 	var sl := HSlider.new()
 	sl.min_value = 0
 	sl.max_value = vm
 	sl.value = val[0]
 	sl.custom_minimum_size = Vector2(600, 40)
-	sl.value_changed.connect(func(x): val[0] = int(x); num.text = str(val[0]))
 	v.add_child(sl)
+	# il consiglio cambia con il numero: dice se con quella velocità si entra in curva e che cosa si rischia
+	var cons := Tema.etichetta("", 21, Tema.INCHIOSTRO, Tema.lungo(), true, 640)
+	cons.custom_minimum_size.y = 64
+	v.add_child(cons)
+	var agg := func():
+		num.text = str(val[0])
+		sl.set_value_no_signal(val[0])
+		var c := consiglio_velocita(b, int(val[0]))
+		cons.text = c[0]
+		cons.add_theme_color_override("font_color", [Color(0.13, 0.4, 0.15), Color(0.62, 0.38, 0.05), Color(0.7, 0.1, 0.08)][c[1]])
+	meno.pressed.connect(func(): val[0] = maxi(0, val[0] - 1); agg.call())
+	piu.pressed.connect(func(): val[0] = mini(vm, val[0] + 1); agg.call())
+	sl.value_changed.connect(func(x): val[0] = int(x); agg.call())
+	agg.call()
 	var frusta := [false]
 	if opzioni.get("sforzo_scritto", false) and m._puo_sforzare(b):
 		var cb := CheckBox.new()
@@ -982,6 +1072,46 @@ func _finestra_velocita(f: String) -> void:
 	var ok = Tema.pulsante("Scrivi la velocità", 28, 340)
 	ok.pressed.connect(func(): _rispondi({"f": f, "v": val[0], "s": frusta[0]}))
 	v.add_child(ok)
+
+## Che cosa succede in curva con questa velocità: [testo, livello 0 tranquillo / 1 attenzione / 2 pericolo].
+func consiglio_velocita(b: Dictionary, v: int) -> Array:
+	var P := m.P
+	var dc := P.alla_curva(b.sq)
+	var L := P.corsia(b.sq)
+	var sic: int = m._sicura(b.sq) if dc == 0 else Dati.SICURE[L - 1]
+	var t := ""
+	var portata := float(v)
+	if m.st.turno == 1:
+		portata = v - 3.5
+		t = "Partenza: in media fai %d caselle. " % int(round(portata))
+	if dc > 0 and portata < dc:
+		return [t + "Ti fermi prima della curva (fra %d caselle): nessun rischio. Nella corsia %d la curva è sicura fino a %d." % [dc, L, sic], 0]
+	var dentro := "Sei in curva" if dc == 0 else "Con %d entri in curva" % v
+	if v <= sic:
+		return [t + "%s nella corsia %d, sicura %d: nessuno sforzo. Spostandoti verso la spina la sicura scende." % [dentro, L, sic], 0]
+	var punti := v - sic
+	var p := _prob_sforzo(punti, int(b.cdm))
+	var liv := 2 if p.y >= 0.05 or punti >= 6 else 1
+	return [t + "%s a %d con sicura %d: sforzo %d, paghi %d di resistenza e tiri sulla tabella: guai nel %d%% dei casi, ribaltamento nel %d%%." % [dentro, v, sic, punti, punti, int(round(p.x * 100)), int(round(p.y * 100))], liv]
+
+var _cache_prob := {}
+func _prob_sforzo(punti: int, cdm: int) -> Vector2:
+	var k := punti * 100 + cdm
+	if _cache_prob.has(k):
+		return _cache_prob[k]
+	var guai := 0
+	var fp := 0
+	for a in range(1, 7):
+		for b2 in range(1, 7):
+			for c in range(1, 7):
+				var r := Dati.sforzo_curva(a + b2 + c - cdm, punti)
+				if r != "-":
+					guai += 1
+				if r == "FP":
+					fp += 1
+	var out := Vector2(guai / 216.0, fp / 216.0)
+	_cache_prob[k] = out
+	return out
 
 func _finestra_difesa(f: String, q: Dictionary) -> void:
 	var a: String = q.get("attaccante", "")
@@ -1153,6 +1283,16 @@ func _azione_remota(uid: String, k: String, p) -> void:
 	if not m.in_attesa().has(f):
 		return
 	var r: Dictionary = d.get("r", {})
+	# una rotta scelta dal telefono: si percorre passo per passo come quella toccata sul tavolo
+	if r.has("rotta") and m.st.richiesta.get("tipo", "") == "passo" and m.st.attiva == f:
+		var b0 := m.biga(f)
+		var lista := Rotte.per_corsia(m, b0, Rotte.calcola(m, b0))
+		var kr := int(r.rotta)
+		if kr >= 0 and kr < lista.size():
+			_rotta_coda = lista[kr].passi.duplicate()
+			_rotta_f = f
+			_avanza_rotta()
+		return
 	# l'opzione di passo arriva dal telefono come indice nella lista
 	if r.has("i") and m.st.richiesta.get("tipo", "") == "passo":
 		var opz := m.opzioni_passo(m.biga(f))
@@ -1189,6 +1329,10 @@ func _pubblica(subito := false) -> void:
 				s.opz = l
 				s.passi = int(b.mf) - int(b.mf_usati)
 				s.tot = int(b.mf)
+				var rr := []
+				for x in Rotte.per_corsia(m, b, Rotte.calcola(m, b)):
+					rr.append(x.t)
+				s.rotte = rr
 			elif q.tipo == "difesa":
 				s.opzioni = q.get("opzioni", ["tieni"])
 				s.attaccante = q.get("attaccante", "")

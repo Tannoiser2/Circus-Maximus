@@ -327,11 +327,11 @@ Serve pianificare: entrare troppo veloci in curva fa sbandare e ribaltare, la fr
 
 # Tre livelli di regole
 
-- [b]Gioco base[/b] (capitoli 2-8): chi si ribalta esce dalla corsa.
-- [b]Gioco avanzato[/b] (capitolo 9): il carro distrutto resta sulla pista come relitto, i cavalli continuano da soli, l'auriga viene trascinato o scappa a piedi, e arrivano i colpi critici.
-- [b]Campagna[/b] (capitolo 10): una stagione di dieci corse con scuderia, sesterzi, scommesse, esperienza e colpi bassi.
+- [b]Gioco base[/b] (capitoli 2-8, più i consigli del 9): chi si ribalta esce dalla corsa.
+- [b]Gioco avanzato[/b] (capitolo 10): il carro distrutto resta sulla pista come relitto, i cavalli continuano da soli, l'auriga viene trascinato o scappa a piedi, e arrivano i colpi critici.
+- [b]Campagna[/b] (capitolo 11): una stagione di dieci corse con scuderia, sesterzi, scommesse, esperienza e colpi bassi.
 
-Le [b]regole facoltative[/b] pubblicate sulla rivista The General (capitolo 11) si accendono una per una nella preparazione della corsa. Il capitolo 12 spiega i comandi di questa versione digitale.
+Le [b]regole facoltative[/b] pubblicate sulla rivista The General (capitolo 12) si accendono una per una nella preparazione della corsa. Il capitolo 13 spiega i comandi di questa versione digitale.
 """],
 ["2. Preparare la corsa", """
 # Fazioni e posizioni di partenza (3.2-3.4)
@@ -452,7 +452,7 @@ I [b]punti di sforzo[/b] sono la velocità totale della fase meno la velocità s
 - [b]J, scossone[/b]: il modificatore attuale scende di 3. Per il resto del turno e finché resta negativo la biga non può più sforzare: niente frusta e niente curve oltre la velocità sicura. I PM della frusta già presi si perdono (salvo quelli serviti per arrivare dove è avvenuto lo scossone), ma la resistenza resta pagata.
 - [b]SS, doppia sbandata[/b]: due corsie verso l'esterno, e niente sforzo per il resto del turno e per il turno dopo.
 - [b]LH / RH[/b]: ferito il cavallo esterno di sinistra o di destra: si tira sulla tabella delle ferite ai cavalli.
-- [b]FP[/b]: la biga si ribalta. Nel gioco base esce dalla corsa; nel gioco avanzato vedi il capitolo 9.
+- [b]FP[/b]: la biga si ribalta. Nel gioco base esce dalla corsa; nel gioco avanzato vedi il capitolo 10.
 
 Se la sbandata è impedita da un'altra biga, si sperona involontariamente quella biga (7.34); se la doppia sbandata è bloccata subito, lo speronamento si fa con −6 invece che −3. Chi deve sbandare contro il muro esterno si ribalta.
 
@@ -562,7 +562,76 @@ Fra chi arriva nello stesso turno vince chi aveva più PM rimasti; a parità, ch
 
 A fine corsa si può rivedere tutta la gara come una corsa continua, senza pause fra un turno e l'altro: le bighe scorrono insieme, gli attacchi e gli schianti avvengono senza fermare il movimento. Si può accelerare o rallentare.
 """],
-["9. Gioco avanzato", """
+["9. Come si vince: velocità e strategia", """
+# Perché non si va sempre al massimo
+
+Sul rettilineo andare al massimo non costa niente. Il freno è la [b]curva[/b]: conta la velocità di tutto il turno, non i passi fatti in curva, e tutti i passi scritti vanno spesi. Chi scrive 22 a 10 caselle dalla curva ci entra comunque a 22.
+
+[b]Esempio.[/b] La tua squadra fa 20, il modificatore è +1: puoi scrivere fino a 21. Sei nella corsia 3 (sicura 12) e la curva è a 8 caselle.
+
+- Scrivi 21: entri in curva con 9 punti di sforzo. Paghi 9 di resistenza e tiri tre dadi meno 1: con 9 punti il ribaltamento esce già con 11 o più, quasi una volta su due. Follia.
+- Scrivi 14: entri in curva con 2 punti di sforzo e paghi 2 di resistenza. Con 13 o più ai dadi (una volta su quattro) sbandi o peggio; il ribaltamento esce solo con 18.
+- Scrivi 7: ti fermi una casella prima della curva, senza rischi; nel turno dopo puoi entrare a 12 nella corsia 3, e finire la curva senza sforzo.
+- Oppure ti sposti nella corsia 5 (sicura 17, 1 passo per corsia verso l'esterno): con 17 entri in curva senza sforzo, ma la curva è più lunga di 6 caselle.
+
+La finestra della velocità ti dice, mentre scegli il numero, se entrerai in curva, quanti punti di sforzo avrai e la probabilità di guai e di ribaltamento.
+
+# La geometria della pista
+
+Ogni curva è lunga 6 caselle nella corsia 1, poi 9, 12, 15, 18, 21, 24 e 27 nella corsia 8. Le corsie interne fanno risparmiare molta strada (una curva interna contro una esterna sono 21 caselle, quasi un turno), ma sono lente: 8 e 9. Le corsie centrali (3-5) sono spesso il compromesso migliore: curve a 12-17 con poca strada in più. Le corsie esterne (7-8) si prendono quasi a tutta velocità, ma allungano; e contro il muro una sbandata o uno scarto ti ribaltano.
+
+Tre giri sono sei curve: risparmiare due caselle a curva vale quanto un turno di frusta, senza consumare fiato.
+
+# Il ritmo del turno
+
+- In rettilineo, lontano dalla curva: velocità massima.
+- Uno o due turni prima della curva: scegli la velocità perché la mossa finisca appena prima della curva, oppure ci entri sotto la sicura della corsia che vuoi.
+- In curva: tieni la velocità sotto la sicura; cambia corsia verso l'esterno se ti serve correre (non serve un nuovo controllo), verso l'interno solo se resti sotto la sicura della corsia nuova.
+- All'uscita della curva: di nuovo al massimo, e spostati dove la prossima curva ti conviene.
+
+Poco sforzo in curva si può accettare: 1-3 punti costano poca resistenza e quasi mai fanno danni seri, soprattutto con un buon modificatore. Oltre 5 punti la tabella diventa crudele.
+
+# La resistenza
+
+La resistenza è il tuo budget per tutta la corsa: frusta, curve forzate e frenate la consumano e non torna. Con 40-50 punti puoi permetterti qualche frustata nei rettilinei e qualche curva con 1-2 punti di sforzo. La squadra ideale finisce il fiato tagliando il traguardo. Restare a zero a metà corsa è disastroso: -1 al modificatore, -1 alla velocità ogni turno, niente più frenate e curve solo alla velocità sicura.
+
+Frena il meno possibile: un passo frenato è un passo di resistenza buttato. Meglio scrivere una velocità giusta.
+
+# La frusta
+
+La frusta conviene sul rettilineo, quando la curva è lontana: un dado di passi in più per un dado di resistenza. Non conviene quando porta in curva sopra la sicura: si paga due volte, frusta e sforzo. Ricorda che dopo uno scossone (J) e finché il modificatore è negativo non si può più frustare né sforzare.
+
+# Traffico e posizione
+
+- Chi muove per ultimo nel turno vede dove sono finiti gli altri: l'ordine è a caso, quindi tieni sempre qualche margine.
+- Una biga davanti ti blocca: per superarla devi cambiare corsia, e lo scarto di lato costa 3 passi. Non scrivere velocità che ti farebbero finire contro qualcuno.
+- La corsia interna in uscita dalla curva è preziosa: chi la tiene costringe gli altri a girare largo.
+
+# Attaccare e difendersi
+
+Ogni attacco costa un passo, e in curva i passi sono contati. Gli attacchi rendono di più:
+
+- [b]frustare l'auriga[/b] con un buon modificatore: le W feriscono, le S possono mandare l'avversario contro il muro (corsie 1 e 8) o in sforzo in curva;
+- [b]frustare i cavalli[/b] di chi sta per entrare in curva: è costretto ad aggiungere passi nella sua prossima mossa, magari proprio in curva;
+- [b]speronare i cavalli[/b] con il carro pesante (+3): un cavallo morto ferma la biga per un turno o più;
+- [b]speronare il carro[/b] solo se il tuo carro è pesante o il suo leggero: con 6 o meno ai dadi si danneggia il tuo.
+
+Nei primi giri attaccare toglie tempo; nell'ultimo giro, accanto a chi ti precede, può decidere la corsa.
+
+Per difendersi, frenare costa 2 di resistenza e una casella; schivare costa passi del turno dopo. Con un buon modificatore si schiva spesso; senza resistenza non si frena più.
+
+# Nel gioco avanzato
+
+- I [b]relitti[/b] restano sulla pista: passarci sopra si paga con un dado di resistenza e un tiro pericoloso. Guarda dove cadono e scegli la corsia per tempo.
+- I [b]cavalli in fuga[/b] corrono al massimo e non frenano: non metterti davanti a loro in rettilineo.
+- Gli [b]aurighi a piedi[/b] vanno evitati: investirne uno costa un dado di passi.
+- I [b]colpi critici[/b] rendono la frustata all'auriga più pericolosa: con un auriga fragile (poche ferite) tieniti lontano dagli avversari aggressivi.
+
+# Nella stagione
+
+Non vince chi vince più corse ma chi ha più sesterzi: scommetti sulla tua biga quando è sana e forte, fai riposare quelle ferite (guariscono di un punto a corsa), spendi l'esperienza per alzare il modificatore dell'auriga (25 punti), che migliora quasi ogni tiro. Un po' di sorveglianza protegge dalle fazioni che ti invidiano.
+"""],
+["10. Gioco avanzato", """
 Il gioco avanzato aggiunge quello che succede quando una biga si ribalta: il carro diventa un relitto, i cavalli corrono da soli trascinando l'auriga, e l'auriga può liberarsi e scappare a piedi. Si aggiungono anche i colpi critici alla frustata.
 
 # Tempo di reazione (11)
@@ -601,7 +670,7 @@ Quando la biga si ribalta, l'auriga resta legato alle redini e viene trascinato 
 
 L'auriga liberato è a piedi. Alla fine di ogni turno si muove di una casella ogni due ferite rimaste (per eccesso), in qualsiasi direzione ma non in diagonale. Dalle corsie 1 e 8 può arrampicarsi sul muro: per ogni casella percorsa lungo il muro tira un dado e con un pari è in salvo, sulla spina o fra il pubblico. Una biga che lo investe perde un dado di PM e l'auriga muore. Gli aurighi a piedi non attaccano e non possono essere attaccati; più di uno può stare nella stessa casella.
 """],
-["10. La campagna", """
+["11. La campagna", """
 Una stagione di [b]dieci corse[/b]. Non vince chi vince più corse, ma chi alla fine ha più sesterzi: conta far rendere la scuderia e scommettere bene.
 
 # La scuderia (20.1)
@@ -651,7 +720,7 @@ Si paga a ogni corsa, separatamente contro corruzione, droga e sabotaggio. Non p
 
 Tutti devono scommettere a ogni corsa, a multipli di 100, prima di tutto sulla propria fazione; sulle altre si può puntare in tutto al massimo quanto sulla propria. La quota di una fazione è il totale scommesso sulla corsa diviso il totale puntato su di lei, arrotondato per difetto. Paga solo la vincitrice: la puntata per la quota. Se il banco non basta, chi riceve meno viene pagato per ultimo e ci rimette; il denaro non vinto va ai cambiavalute. Alla fine del primo e del secondo giro si può puntare ancora, al massimo quanto puntato prima sulla stessa fazione, alla stessa quota.
 """],
-["11. Regole facoltative", """
+["12. Regole facoltative", """
 Pubblicate sulla rivista The General (Avalon Hill); si accendono nella preparazione della corsa.
 
 # Partenza con due dadi
@@ -692,7 +761,7 @@ Con la biga su misura si possono comprare armi da usare una volta, al posto di u
 
 - [b]Lancia[/b] (4 punti, costa 2 PM): due dadi più il modificatore, almeno 10 per colpire; poi due dadi senza modifiche: 6 o meno ferita grave, 7-9 leggera, 10 o più auriga ucciso.
 """],
-["12. Questa versione digitale", """
+["13. Questa versione digitale", """
 # Modi di gioco
 
 - [b]Corsa su questo schermo[/b]: tutti allo stesso schermo; per ogni fazione si sceglie chi la guida: questo schermo, il computer, un telefono, un giocatore online, oppure nessuno.
@@ -703,7 +772,7 @@ Con la biga su misura si possono comprare armi da usare una volta, al posto di u
 
 # Comandi
 
-Le decisioni sono nel pannello a destra: velocità con − e +, frusta sì o no, poi le mosse una alla volta. Le caselle dove si può andare si illuminano sul tavolo: basta toccarle. Gli attacchi possibili compaiono come pulsanti con il colore del bersaglio. Toccando una biga si vede il suo registro.
+Le decisioni sono nel pannello a destra: velocità con − e + (sotto, in verde, arancio o rosso, che cosa succede in curva con quel numero), frusta sì o no, poi il movimento. Le caselle azzurrine sono tutte quelle che la biga raggiunge nel turno: passandoci sopra con il mouse compare la [b]rotta d'oro[/b] con i passi che costa e l'avviso di sforzo; un clic e la biga ci va da sola, passo per passo (se qualcosa la ferma, come una sbandata, si torna a scegliere). Con il dito: un tocco mostra la rotta, il secondo la conferma. Le caselle colorate accanto alla biga sono i singoli passi. Gli attacchi compaiono come pulsanti con il colore del bersaglio. Sul telefono ci sono i pulsanti «il più avanti possibile in una corsia». Toccando una biga si vede il suo registro.
 
 Per spostare la vista si trascina con un dito (o con il mouse), si pizzica con due dita (o si usa la rotella) per lo zoom e si ruota con due dita. Nella vista 3D il trascinamento fa girare la camera intorno al Circo. Il pulsante «Vista» passa da 2D a 3D e viceversa.
 

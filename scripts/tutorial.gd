@@ -160,9 +160,15 @@ func richiesta(q: Dictionary, f: String) -> void:
 			else:
 				var dc: int = P.alla_curva(b.sq)
 				var sic: int = Dati.SICURE[P.corsia(b.sq) - 1]
-				if dc > 0 and dc <= 18:
-					di("curva", "Arriva la curva",
-						"La curva è a [b]%d caselle[/b] e nella tua corsia (%d) la velocità sicura è [b]%d[/b]. Attenzione: conta la velocità di [b]tutto il turno[/b], non i passi fatti in curva. Se scrivi più di %d e la tua biga entra in curva in questo turno, perdi un punto di resistenza per ogni passo in più e tiri sulla [b]tabella dello sforzo in curva[/b]: sbandate, scossoni, cavalli feriti o ribaltamento.\n\nPuoi anche fermarti appena prima della curva e affrontarla piano nel turno dopo, oppure spostarti in una corsia più esterna, più veloce ma più lunga." % [dc, P.corsia(b.sq), sic, sic], false, "Curve e ribaltamenti")
+				if dc > 0 and dc <= 22:
+					var vm: int = main.m.vel_massima(b)
+					var p_max := vm - sic
+					var testo := "La curva è a [b]%d caselle[/b] e nella tua corsia (%d) la velocità sicura è [b]%d[/b]. Ecco perché non si va sempre al massimo: in curva conta la velocità di [b]tutto il turno[/b], e i passi scritti vanno spesi tutti.\n\n" % [dc, P.corsia(b.sq), sic]
+					if p_max > 0 and vm >= dc:
+						var pr: Vector2 = main._prob_sforzo(p_max, int(b.cdm))
+						testo += "Se scrivi il massimo, %d, entri in curva con [b]%d punti di sforzo[/b]: paghi %d di resistenza e hai il %d%% di guai e il %d%% di ribaltarti.\n\n" % [vm, p_max, p_max, int(round(pr.x * 100)), int(round(pr.y * 100))]
+					testo += "Le scelte buone: fermarti appena prima della curva (scrivi meno di %d) ed entrarci piano nel turno dopo, entrare sotto %d, oppure spostarti verso l'esterno dove la curva è più veloce ma più lunga. Nella finestra, mentre cambi il numero, ti dico in verde, arancio o rosso che cosa succede." % [dc, sic]
+					di("curva", "Perché non andare sempre al massimo", testo, true, "Come si vince")
 				elif main.m.st.turno == 3:
 					di("resistenza", "Gestire il fiato",
 						"La tua resistenza ora è [b]%d[/b]. La squadra ideale arriva al traguardo con l'ultimo punto di fiato. Se scende a zero niente più frusta né frenate, la velocità cala di 1 ogni turno e le curve vanno prese esattamente alla velocità sicura, pena il ribaltamento." % int(b.res), false, "La resistenza")
@@ -173,7 +179,7 @@ func richiesta(q: Dictionary, f: String) -> void:
 			var opz: Array = main.m.opzioni_passo(b)
 			if not visto.has("passo"):
 				di("passo", "Muovere la biga",
-					"Ora muovi un passo alla volta. Le [b]caselle colorate[/b] sul tabellone sono quelle dove puoi andare: toccale, oppure usa i pulsanti a destra.\n\n- Avanti nella stessa corsia: 1 passo.\n- Verso l'esterno: 1 passo (avanti e di lato).\n- Verso la spina: 2 passi.\n- Frenare: consuma un passo e un punto di resistenza.\n\nDevi usare [b]tutti[/b] i passi scritti. Le corsie interne fanno risparmiare strada, ma in curva sono più lente.", false, "Il movimento")
+					"Ora muovi la biga. Le caselle [b]azzurrine[/b] sono tutte quelle che raggiungi in questo turno: passaci sopra con il mouse e vedi la [b]rotta d'oro[/b] con i passi che costa (e l'avviso se ti porta in sforzo). Un clic e la biga ci va da sola. Con il dito: un tocco per vedere la rotta, il secondo per partire. Le caselle colorate vicine sono i singoli passi.\n\n- Avanti nella stessa corsia: 1 passo.\n- Verso l'esterno: 1 passo (avanti e di lato).\n- Verso la spina: 2 passi.\n- Frenare: consuma un passo e un punto di resistenza.\n\nDevi usare [b]tutti[/b] i passi scritti. Le corsie interne fanno risparmiare strada, ma in curva sono più lente.", false, "Il movimento")
 				return
 			for o in opz:
 				if o.k == "attacco" and not visto.has("attacco"):

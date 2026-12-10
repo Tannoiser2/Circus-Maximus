@@ -213,7 +213,9 @@ function scelta(f, b, sc, s) {
     case 'passo': {
       const mosse = (sc.opz || []).map((o, i) => [o, i]).filter(([o]) => o.k !== 'attacco');
       const att = (sc.opz || []).map((o, i) => [o, i]).filter(([o]) => o.k === 'attacco');
+      const rotte = (sc.rotte || []).map((t, i) => `<button data-r="${i}" class="rotta">${esc(t)}</button>`).join('');
       return `<h2>Muovi: ${sc.passi} passi di ${sc.tot}</h2>
+        ${rotte ? `<p class="piccolo">Con un tocco, il più avanti possibile in una corsia:</p><div class="rotte">${rotte}</div><p class="piccolo">Oppure un passo alla volta:</p>` : ''}
         ${mosse.map(([o, i]) => `<button data-i="${i}">${esc(o.t)}</button>`).join('')}
         ${att.length ? '<h2 style="margin-top:10px">Attacchi</h2>' : ''}
         ${att.map(([o, i]) => `<button data-i="${i}" class="porpora" style="border-color:${colF(o.b)}">${esc(o.t)}</button>`).join('')}`;
@@ -239,6 +241,7 @@ function collega(f, b, sc) {
   if (!sc) return;
   document.querySelectorAll('[data-pp]').forEach((el) => { el.onclick = () => { pp[el.dataset.pp] = +el.dataset.v; disegna(); }; });
   document.querySelectorAll('[data-i]').forEach((el) => { el.onclick = () => manda({ i: +el.dataset.i }); });
+  document.querySelectorAll('[data-r]').forEach((el) => { el.onclick = () => manda({ rotta: +el.dataset.r }); });
   document.querySelectorAll('[data-d]').forEach((el) => { el.onclick = () => manda({ r: el.dataset.d }); });
   if (sc.tipo === 'velocita') {
     const agg = () => { $('num').textContent = velocita; $('sl').value = velocita; };

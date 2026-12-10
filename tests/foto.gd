@@ -51,8 +51,8 @@ func _process(_d: float) -> bool:
 				main._regolamento()
 			"preparazione":
 				main._preparazione("locale")
-			"corsa2d", "corsa3d", "registro", "velocita":
-				main.vista3d = scenario == "corsa3d"
+			"corsa2d", "corsa3d", "registro", "velocita", "rotta", "rotta3d", "vel2":
+				main.vista3d = scenario in ["corsa3d", "rotta3d"]
 				main._preparazione("locale")
 				for f in main.cfg:
 					main.cfg[f].chi = "computer"
@@ -64,16 +64,47 @@ func _process(_d: float) -> bool:
 				main._preparazione("locale")
 				main._inizia()
 	# per le corse: si fa giocare il computer anche per il giocatore finché non passano i turni voluti
-	if scenario in ["corsa2d", "corsa3d", "registro"] and main.m != null and n > 3 and fermo < 0:
+	if scenario in ["corsa2d", "corsa3d", "registro", "rotta", "rotta3d", "vel2"] and main.m != null and n > 3 and fermo < 0:
 		var att = main.m.in_attesa()
 		if att.size() > 0 and main.cfg[att[0]].chi == "schermo":
 			var tipo: String = main.m.st.richiesta.tipo
-			if main.m.st.turno >= 3 and tipo == "passo" and main.m.biga(att[0]).mf_usati >= 2:
+			if scenario == "vel2":
+				var bb = main.m.biga(att[0])
+				var dcv: int = main.m.P.alla_curva(bb.sq)
+				if tipo == "velocita" and main.m.st.turno >= 2 and dcv > 2 and dcv < 16:
+					fermo = n
+					attesa = n + 30
+				else:
+					main.m.rispondi(main.ia.decidi(att[0]))
+				return false
+			var soglia := 0 if scenario.begins_with("rotta") else 2
+			if main.m.st.turno >= 3 and tipo == "passo" and main.m.biga(att[0]).mf_usati >= soglia:
 				if fermo < 0:
 					fermo = n
 			else:
 				main.m.rispondi(main.ia.decidi(att[0]))
-	if fermo > 0 and n == fermo + 40:
+	if scenario.begins_with("rotta") and fermo > 0 and n == fermo + 20:
+		var lontana := -1
+		var b = main.m.biga("russata")
+		for sq in main._rotte:
+			if lontana < 0 or Rotte._avanti(main.m.P, b, sq) > Rotte._avanti(main.m.P, b, lontana):
+				lontana = sq
+		print("ROTTE ", main._rotte.size(), " meta ", lontana, " passi ", main._rotte[lontana].passi.size() if lontana >= 0 else 0, " resto ", int(b.mf) - int(b.mf_usati))
+		main._mostra_rotta(lontana)
+		if scenario == "rotta3d":
+			main.mondo.inquadra_biga("russata")
+			main.mondo.dist = 40.0
+			main.mondo._aggiorna_cam()
+	if scenario.begins_with("rotta") and fermo > 0 and n == fermo + 30:
+		_salva(uscita)
+		var lontana2: int = main._rotta_vista
+		main._parti_rotta(lontana2)
+	if scenario.begins_with("rotta") and fermo > 0 and n == fermo + 200:
+		var b2 = main.m.biga("russata")
+		print("DOPO usati ", b2.mf_usati, " di ", b2.mf, " richiesta ", main.m.st.richiesta.get("tipo", ""), " attiva ", main.m.st.attiva, " evid ", main.tav.evidenzia.size() if main.tav else -1, " opz ", main.m.opzioni_passo(b2).map(func(o): return o.k), " sq ", b2.sq)
+		_salva(uscita.replace(".png", "_dopo.png"))
+		quit()
+	if fermo > 0 and n == fermo + 40 and not scenario.begins_with("rotta"):
 		attesa = n
 	if n == attesa:
 		if scenario == "corsa3d" and main.mondo:
@@ -96,6 +127,20 @@ func _process(_d: float) -> bool:
 		main.mondo._aggiorna_cam()
 	if scenario == "corsa3d" and n == attesa + 12:
 		_salva(uscita.replace(".png", "_medio.png"))
+		main.mondo.dist = 150.0
+		main.mondo.pitch = deg_to_rad(13)
+		main.mondo.yaw = 0.6
+		main.mondo.bersaglio = Vector3.ZERO
+		main.mondo._aggiorna_cam()
+	if scenario == "corsa3d" and n == attesa + 16:
+		_salva(uscita.replace(".png", "_orizzonte.png"))
+		main.mondo.dist = 22.0
+		main.mondo.pitch = deg_to_rad(20)
+		main.mondo.bersaglio = main.mondo.a3d(Vector2(3200, 1045 + 1150), 3.0)
+		main.mondo.yaw = PI
+		main.mondo._aggiorna_cam()
+	if scenario == "corsa3d" and n == attesa + 20:
+		_salva(uscita.replace(".png", "_folla.png"))
 		quit()
 	return false
 

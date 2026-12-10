@@ -96,8 +96,9 @@ func _materiali() -> void:
 	gesso.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gesso.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.gesso = gesso
+	# i sedili: la folla è fatta di figure vere (Dintorni3D.folla), qui resta la pietra dei gradoni
 	var folla := StandardMaterial3D.new()
-	folla.albedo_texture = _texture_folla()
+	folla.albedo_color = Color(0.74, 0.68, 0.58)
 	folla.roughness = 1.0
 	mat.folla = folla
 	var arcate := StandardMaterial3D.new()

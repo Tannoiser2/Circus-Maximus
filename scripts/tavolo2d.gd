@@ -5,6 +5,7 @@ extends Control
 
 signal casella_toccata(id: int)
 signal biga_toccata(f: String)
+signal casella_sopra(id: int)
 
 const SCALA_TEX := 4096.0 / 5860.0
 
@@ -13,7 +14,11 @@ var m: Motore
 var anim: Animatore
 var tex: Texture2D
 var pedine := {}            # nome -> Texture2D
-var evidenzia := []         # [{sq, col, testo}]
+var evidenzia := []         # [{sq, col, debole}]
+var percorso := []          # rotta mostrata: caselle in ordine, dalla biga alla meta
+var percorso_testo := ""
+var tocco_dito := false     # l'ultimo tocco è venuto da un dito (niente «passaggio sopra»)
+var _sopra := -2
 var scelta := ""            # fazione selezionata
 var zoom := 0.3
 var centro_vista := Vector2(2930, 1450)
@@ -44,7 +49,29 @@ func adatta() -> void:
 	rot = 0.0
 	queue_redraw()
 
-func _process(_d: float) -> void:
+## Sbuffi di sabbia: nascono dietro i cavalli e le ruote di ogni biga che corre, si allargano e svaniscono.
+var sbuffi := []          # [pos, età, durata, raggio]
+var _ultimo_sbuffo := {}
+
+func _process(d: float) -> void:
+	for x in sbuffi:
+		x[1] += d
+	sbuffi = sbuffi.filter(func(x): return x[1] < x[2])
+	if m and anim:
+		for b in m.st.bighe:
+			var po = anim.pose(b.f)
+			if po.is_empty() or not po.get("corre", false):
+				continue
+			var prima: Vector2 = _ultimo_sbuffo.get(b.f, Vector2(-9999, -9999))
+			if prima.distance_to(po.squadra) > 26.0:
+				_ultimo_sbuffo[b.f] = po.squadra
+				var dietro: Vector2 = (po.carro - po.squadra)
+				for k in 2:
+					var j := Vector2(randf_range(-22, 22), randf_range(-22, 22))
+					sbuffi.append([po.squadra + dietro * 0.35 + j, 0.0, randf_range(0.7, 1.2), randf_range(16, 26)])
+				sbuffi.append([po.carro + dietro * 0.3, 0.0, randf_range(0.8, 1.3), randf_range(18, 30)])
+	if sbuffi.size() > 240:
+		sbuffi = sbuffi.slice(sbuffi.size() - 240)
 	queue_redraw()
 
 func trasformazione() -> Transform2D:
@@ -83,10 +110,24 @@ func _draw() -> void:
 			poly.append(Vector2(p[0], p[1]))
 		if poly.size() >= 3:
 			var col: Color = e.col
-			draw_colored_polygon(poly, Color(col.r, col.g, col.b, 0.45))
+			var debole: bool = e.get("debole", false)
+			draw_colored_polygon(poly, Color(col.r, col.g, col.b, 0.32 if debole else 0.45))
 			var chiuso := poly.duplicate()
 			chiuso.append(poly[0])
-			draw_polyline(chiuso, col, 8.0)
+			draw_polyline(chiuso, Color(col.r, col.g, col.b, 0.55 if debole else 1.0), 3.0 if debole else 8.0)
+	# rotta: una linea d'oro dalla biga alla meta, con i passi spesi
+	if percorso.size() >= 2:
+		var pts := PackedVector2Array()
+		for x in percorso:
+			pts.append(P.centro(int(x)))
+		draw_polyline(pts, Color(0.15, 0.08, 0.02, 0.6), 30.0, true)
+		draw_polyline(pts, Color(0.96, 0.78, 0.2), 18.0, true)
+		var fine: Vector2 = pts[pts.size() - 1]
+		draw_circle(fine, 40.0, Color(0.96, 0.78, 0.2))
+		if percorso_testo != "":
+			var fnt := Tema.titolo()
+			draw_string_outline(fnt, fine + Vector2(-400, -70), percorso_testo, HORIZONTAL_ALIGNMENT_CENTER, 800, 60, 14, Color(0.15, 0.08, 0.02))
+			draw_string(fnt, fine + Vector2(-400, -70), percorso_testo, HORIZONTAL_ALIGNMENT_CENTER, 800, 60, Color(1, 0.92, 0.6))
 	# relitti
 	for r in m.st.relitti:
 		var c := P.centro(int(r.sq))
@@ -101,6 +142,10 @@ func _draw() -> void:
 	for b in m.st.bighe:
 		if b.auriga == "appiedato" and int(b.app_sq) >= 0:
 			_pedina(pedine.get("appiedato_%s" % b.f), P.centro(int(b.app_sq)), 0.0, 66.0)
+	# sabbia sollevata
+	for x in sbuffi:
+		var u: float = x[1] / x[2]
+		draw_circle(x[0], x[3] * (1.0 + u * 1.6), Color(0.86, 0.76, 0.56, 0.5 * (1.0 - u)))
 	# bighe
 	for b in m.st.bighe:
 		if not anim.replay and b.stato in ["eliminata", "arrivata"] and not anim.stato.get(b.f, {}).get("mosso", false):
@@ -132,6 +177,9 @@ func _pedina(t: Texture2D, c: Vector2, ang: float, lato: float, mod := Color.WHI
 # ============================================================== tocco e mouse
 
 func _gui_input(ev: InputEvent) -> void:
+	# il dito arriva già come tocco: il mouse «emulato» dallo stesso dito si ignora (niente doppio tocco)
+	if ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
 			_tocchi[ev.index] = ev.position
@@ -142,6 +190,7 @@ func _gui_input(ev: InputEvent) -> void:
 		else:
 			_tocchi.erase(ev.index)
 			if _tocchi.is_empty() and not _trascinato:
+				tocco_dito = true
 				_tocco(ev.position)
 			_gesto_iniziale = {}
 		accept_event()
@@ -178,11 +227,17 @@ func _gui_input(ev: InputEvent) -> void:
 				_premuto = ev.position
 				_trascinato = false
 			elif not _trascinato and _tocchi.is_empty():
+				tocco_dito = false
 				_tocco(ev.position)
 		elif ev.button_index == MOUSE_BUTTON_RIGHT:
 			_destro = ev.pressed
 		accept_event()
 	elif ev is InputEventMouseMotion:
+		if ev.button_mask == 0 and _tocchi.is_empty():
+			var sq := _casella_evidenziata(a_tabellone(ev.position))
+			if sq != _sopra:
+				_sopra = sq
+				casella_sopra.emit(sq)
 		if ev.button_mask & MOUSE_BUTTON_MASK_LEFT and _tocchi.is_empty():
 			if ev.position.distance_to(_premuto) > 8:
 				_trascinato = true
@@ -222,6 +277,12 @@ func _tocco(p: Vector2) -> void:
 				biga_toccata.emit(b.f)
 				return
 	casella_toccata.emit(-1)
+
+func _casella_evidenziata(q: Vector2) -> int:
+	for e in evidenzia:
+		if _dentro(q, int(e.sq)):
+			return int(e.sq)
+	return -1
 
 func _dentro(q: Vector2, sq: int) -> bool:
 	var poly := PackedVector2Array()

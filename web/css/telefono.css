@@ -47,3 +47,7 @@ input[type=range] { width: 100%; height: 36px; }
 .cronaca div { border-bottom: 1px dotted #c8b48a; padding: 2px 0; }
 .tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tre button { font-size: 17px; min-height: 46px; padding: 6px; margin: 0; }
+
+.piccolo { font-size: 15px; margin: 6px 0 4px; opacity: .8; }
+.rotte { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rotte button.rotta { font-size: 15px; padding: 8px 4px; margin: 0; background: #8c6130; }

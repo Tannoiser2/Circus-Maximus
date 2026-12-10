@@ -78,6 +78,10 @@ func _applica_scheda(b: Dictionary, s: Dictionary) -> void:
 	b.corrotto_vel = int(s.get("corrotto_vel", 0))
 	b.non_attacca = s.get("non_attacca", []).duplicate()
 	b.punti = s.get("punti", {}).duplicate()
+	if s.has("droga"):
+		b.droga = s.droga.duplicate()
+	if s.has("sabotaggio"):
+		b.sabotaggio = s.sabotaggio.duplicate()
 
 # ============================================================== dadi e cronaca
 

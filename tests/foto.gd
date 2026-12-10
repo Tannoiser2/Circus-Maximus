@@ -20,10 +20,35 @@ func _init() -> void:
 
 func _process(_d: float) -> bool:
 	n += 1
+	if scenario in ["campagna2", "campagna3", "campagna4"] and n == 10:
+		var c = main.radice_ui.get_child(0)
+		var chi := {}
+		for f in Dati.FAZIONI:
+			chi[f] = "computer"
+		chi["russata"] = "schermo"
+		c._nuova(chi)
+		if scenario == "campagna3":
+			c.scheda = "scommesse"
+			c._pagina()
+		if scenario == "campagna4":
+			c.scheda = "colpi"
+			c._piano("russata").bersaglio = "albata"
+			c._pagina()
+	if scenario == "tutorial2" and n in [20, 30, 40]:
+		main.tutorial._chiudi()
+	if n == 8 and scenario in ["regole2", "regole3"]:
+		var r = main.get_child(main.get_child_count() - 1)
+		r._vai(4 if scenario == "regole2" else 6, 1)
 	if n == 3:
 		match scenario:
 			"menu":
 				pass
+			"campagna", "campagna2", "campagna3", "campagna4":
+				main._campagna()
+			"tutorial", "tutorial2":
+				main._avvia_tutorial()
+			"regole", "regole2", "regole3":
+				main._regolamento()
 			"preparazione":
 				main._preparazione("locale")
 			"corsa2d", "corsa3d", "registro", "velocita":

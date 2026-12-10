@@ -88,8 +88,8 @@ static func _box(fondo: Color, bordo: Color, spessore: int, raggio: int) -> Styl
 	s.border_color = bordo
 	s.set_border_width_all(spessore)
 	s.set_corner_radius_all(raggio)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
+	s.content_margin_left = maxi(14, spessore + 12)
+	s.content_margin_right = maxi(14, spessore + 12)
 	s.content_margin_top = 8
 	s.content_margin_bottom = 8
 	s.shadow_color = Color(0, 0, 0, 0.25)

@@ -344,6 +344,9 @@ func _schermo_corsa() -> void:
 	var vel := Tema.pulsante("Veloce: no", 20, 130)
 	vel.pressed.connect(func(): veloce = not veloce; vel.text = "Veloce: " + ("sì" if veloce else "no"); anim.velocita = 14.0 if veloce else 7.0)
 	barra_alto.add_child(vel)
+	pulsante_sogg = Tema.pulsante("Soggettiva", 20, 130)
+	pulsante_sogg.pressed.connect(_cambia_soggettiva)
+	barra_alto.add_child(pulsante_sogg)
 	var aud := Tema.pulsante("Suoni: " + ("sì" if suoni.attivi else "no"), 20, 120)
 	aud.pressed.connect(func(): suoni.attiva(not suoni.attivi); aud.text = "Suoni: " + ("sì" if suoni.attivi else "no"))
 	barra_alto.add_child(aud)
@@ -426,8 +429,40 @@ func _crea_vista() -> void:
 
 func _cambia_vista() -> void:
 	vista3d = not vista3d
+	soggettiva = false
 	_crea_vista()
 	_mostra_richiesta(true)
+	_testo_soggettiva()
+
+## Soggettiva: si vede la corsa dal carro, con gli occhi dell'auriga che muove (o di quello toccato).
+var soggettiva := false
+var pulsante_sogg: Button
+func _cambia_soggettiva() -> void:
+	if not vista3d:
+		vista3d = true
+		_crea_vista()
+		_mostra_richiesta(true)
+	soggettiva = not soggettiva
+	if mondo:
+		mondo.imposta_soggettiva(soggettiva)
+		mondo.sogg_f = _chi_in_soggettiva()
+	_testo_soggettiva()
+
+func _testo_soggettiva() -> void:
+	if pulsante_sogg:
+		pulsante_sogg.text = "Dall'alto" if soggettiva else "Soggettiva"
+	if pulsante_vista:
+		pulsante_vista.text = "Vista 2D" if vista3d else "Vista 3D"
+
+func _chi_in_soggettiva() -> String:
+	if scelta_f != "" and m.biga(scelta_f).size() > 0 and (replay or m.st.attiva == ""):
+		return scelta_f
+	if m.st.attiva != "":
+		return m.st.attiva
+	for f in cfg:
+		if _mio(f):
+			return f
+	return m.st.bighe[0].f if m.st.bighe.size() > 0 else ""
 
 func _seleziona(f: String) -> void:
 	scelta_f = f
@@ -452,6 +487,8 @@ func _process(dt: float) -> void:
 		if not po.is_empty() and po.get("corre", false):
 			nc += 1
 	suoni.corrono = nc
+	if soggettiva and mondo:
+		mondo.sogg_f = _chi_in_soggettiva()
 	_ripristina_auto()
 	anim.aggiorna(dt)
 	var ev := m.preleva_eventi()

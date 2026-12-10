@@ -31,6 +31,12 @@ var evidenzia := []
 var percorso := []
 var percorso_testo := ""
 var tocco_dito := false
+## Vista in soggettiva: la telecamera sta sul carro, all'altezza degli occhi dell'auriga, e guarda avanti.
+var soggettiva := false
+var sogg_f := ""
+var _sogg_yaw := 0.0
+var _sogg_pitch := 0.0
+var _sogg_nascosto := ""
 var _sopra := -2
 var _percorso_fatto := []
 var perc_nodo: MeshInstance3D
@@ -439,6 +445,8 @@ func _process(dt: float) -> void:
 	_aggiorna_segnalini(dt)
 	_aggiorna_evidenzia()
 	_aggiorna_percorso()
+	if soggettiva:
+		_cam_soggettiva(dt)
 	if segui != "" and m.biga(segui).size() > 0:
 		var po2 = anim.pose(segui)
 		if not po2.is_empty():
@@ -569,7 +577,46 @@ func _aggiorna_evidenzia() -> void:
 
 # ============================================================== telecamera e tocco
 
+func imposta_soggettiva(si: bool) -> void:
+	soggettiva = si
+	_sogg_yaw = 0.0
+	_sogg_pitch = 0.0
+	cam.fov = 70.0 if si else 45.0
+	if not si:
+		_mostra_auriga(_sogg_nascosto, true)
+		_sogg_nascosto = ""
+		_aggiorna_cam()
+
+func _mostra_auriga(f: String, si: bool) -> void:
+	if f != "" and quadrighe.has(f):
+		var q: Dictionary = quadrighe[f]
+		q.auriga.visible = si and q.aur_stato != "via"
+
+func _cam_soggettiva(dt: float) -> void:
+	if sogg_f != _sogg_nascosto:
+		_mostra_auriga(_sogg_nascosto, true)
+		_sogg_nascosto = sogg_f
+		_sogg_yaw = 0.0
+	_mostra_auriga(sogg_f, false)
+	var q: Dictionary = quadrighe.get(sogg_f, {})
+	if q.is_empty() or not q.nodo.visible:
+		return
+	var avanti: Vector3 = -q.squadra.global_transform.basis.z
+	avanti.y = 0
+	if avanti.length() < 0.01:
+		return
+	avanti = avanti.normalized().rotated(Vector3.UP, _sogg_yaw)
+	var occhio: Vector3 = q.carro.global_position + Vector3(0, 2.05, 0) - avanti * 0.25
+	if not q.biga.visible:
+		occhio = q.squadra.global_position + Vector3(0, 3.0, 0) - avanti * 3.0
+	var k := clampf(dt * 10.0, 0, 1)
+	cam.position = cam.position.lerp(occhio, k) if cam.position.distance_to(occhio) < 6.0 else occhio
+	var mira := occhio + avanti * 12.0 + Vector3(0, -1.6 + _sogg_pitch * 8.0, 0)
+	cam.look_at(mira, Vector3.UP)
+
 func _aggiorna_cam() -> void:
+	if soggettiva:
+		return
 	pitch = clampf(pitch, deg_to_rad(12), deg_to_rad(88))
 	dist = clampf(dist, 4.0, 160.0)
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
@@ -667,6 +714,11 @@ func _gui_input(ev: InputEvent) -> void:
 		_sposta(-ev.delta * 10.0)
 
 func _sposta(d: Vector2) -> void:
+	if soggettiva:
+		# in soggettiva trascinare fa girare la testa dell'auriga
+		_sogg_yaw = clampf(_sogg_yaw - d.x * 0.005, -2.6, 2.6)
+		_sogg_pitch = clampf(_sogg_pitch + d.y * 0.003, -0.6, 0.6)
+		return
 	segui = ""
 	var f := dist * 0.0016
 	var dx := Vector3(cos(yaw), 0, -sin(yaw))

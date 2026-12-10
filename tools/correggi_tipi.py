@@ -11,6 +11,7 @@ for giro in range(30):
     if not errs:
         print('nessun errore di compilazione'); break
     fatti = 0
+    altri = set()
     for msg, f, ln in errs:
         if 'Cannot infer the type' in msg:
             righe = open(f).read().split('\n')
@@ -19,6 +20,7 @@ for giro in range(30):
                 righe[i] = righe[i].replace(':=', '=', 1); fatti += 1
                 open(f, 'w').write('\n'.join(righe))
         else:
-            print(f, ln, msg)
+            altri.add((f, ln, msg))
     if not fatti:
+        for a in sorted(altri)[:25]: print(*a)
         break

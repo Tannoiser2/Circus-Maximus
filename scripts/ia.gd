@@ -103,7 +103,7 @@ func _peso_resistenza(b: Dictionary) -> float:
 	return 1.2
 
 func velocita(b: Dictionary) -> int:
-	var vmax := m.vel_massima(b)
+	var vmax := maxi(0, m.vel_massima(b) - int(b.meno_prossimo))
 	if vmax <= 0:
 		return 0
 	var car := carattere(b.f)

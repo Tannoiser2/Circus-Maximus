@@ -121,6 +121,16 @@ func _log(t: String) -> void:
 
 func _evento(e: Dictionary) -> void:
 	st.eventi.append(e)
+	if e.k == "muovi":
+		st.replay.append({"t": st.turno, "f": e.f, "sq": e.a})
+
+## Un tiro su una tabella: l'interfaccia la mostra con le righe che scorrono fino al risultato.
+func _tabella(t: String, tiro: int, colonna: int, f: String) -> void:
+	_evento({"k": "tabella", "t": t, "v": tiro, "c": colonna, "f": f})
+
+## Per la tabella dei danni alla ruota: un tiro che dà quei danni (i danni arrivano già calcolati).
+static func _tiro_ruota(p: int) -> int:
+	return [0, 2, 6, 8, 10, 12, 13, 14, 15][clampi(p, 1, 8)]
 
 func preleva_eventi() -> Array:
 	var e: Array = st.eventi
@@ -644,7 +654,6 @@ func _sposta(b: Dictionary, sq: int, come: String) -> void:
 	b.sq = sq
 	b.percorso.append(sq)
 	_evento({"k": "muovi", "f": b.f, "da": da, "a": sq, "come": come})
-	st.replay.append({"t": st.turno, "f": b.f, "sq": sq})
 	# relitto davanti
 	var r := relitto_in(sq)
 	if not r.is_empty() and b.stato == "corre":
@@ -698,6 +707,7 @@ func _supera_relitto(b: Dictionary) -> void:
 	elif sr.get("tipo", "") == "carcassa":
 		tiro -= 1
 	var r := Dati.sul_relitto(tiro)
+	_tabella("sul_relitto", tiro, 0, b.f)
 	_log("%s passa sopra il relitto: %s." % [nome(b), {"-": "indenne", "J": "scossone", "ruote": "danni alle ruote", "zoppi": "cavalli azzoppati", "zoppi_gravi": "cavalli azzoppati gravemente", "pericolo": "rischia di ribaltarsi", "FP": "si ribalta"}[r]])
 	match r:
 		"J":
@@ -756,6 +766,7 @@ func _tabella_sforzo(b: Dictionary, punti: int) -> void:
 	if b.falci in ["sinistra", "destra", "lunghe_sinistra", "lunghe_destra"]:
 		tiro += 2
 	var r := Dati.sforzo_curva(tiro, punti)
+	_tabella("sforzo", tiro, punti, b.f)
 	_log("%s: sforzo %d, tiro %d: %s." % [nome(b), punti, tiro, Dati.NOMI_SFORZO[r]])
 	_evento({"k": "sforzo", "f": b.f, "r": r})
 	match r:
@@ -778,6 +789,7 @@ func _tabella_sforzo(b: Dictionary, punti: int) -> void:
 func _ferita_tabella(b: Dictionary, i: int) -> void:
 	var t := somma(dadi(2, "ferita al cavallo", b.f))
 	var p := Dati.ferita_cavallo(t)
+	_tabella("ferite_cavalli", t, 0, b.f)
 	if p > 0:
 		_ferisci_cavallo(b, i, p, "")
 
@@ -801,7 +813,6 @@ func _sbandata_forzata(b: Dictionary, n: int, pen: int) -> void:
 		b.s_tot = float(b.s_tot) + _delta(da, t)
 		b.sq = t
 		_evento({"k": "muovi", "f": b.f, "da": da, "a": t, "come": "sbanda"})
-		st.replay.append({"t": st.turno, "f": b.f, "sq": t})
 
 func _scossone(b: Dictionary) -> void:
 	b.cdm = int(b.cdm) - 3
@@ -979,6 +990,7 @@ func _frusta_auriga(a: Dictionary, d: Dictionary, meno: int) -> void:
 		fattore += 2
 	var tiro := somma(dadi(2, "tabella frustate", a.f))
 	var r := Dati.frustata(tiro, fattore)
+	_tabella("frustata", tiro, clampi(fattore, -4, 5), d.f)
 	_log("Frustata all'auriga di %s (fattore %+d, tiro %d): %s." % [nome(d), clampi(fattore, -4, 5), tiro, Dati.NOMI_FRUSTATA[r]])
 	_evento({"k": "frustata", "f": a.f, "d": d.f, "r": r})
 	match r:
@@ -1065,6 +1077,7 @@ func _colpi_auriga(d: Dictionary, n: int) -> void:
 func _critico(a: Dictionary, d: Dictionary) -> void:
 	var t := somma(dadi(2, "colpo critico", d.f))
 	var r: String = Dati.CRITICI[t]
+	_tabella("critici", t, 0, d.f)
 	var nomi := {"trascinato": "impigliato nella frusta e tirato giù dal carro", "ferita_grave": "ferita grave (modificatore -1)",
 		"braccio": "ferito al braccio (frusta dimezzata)", "occhio": "colpito all'occhio", "sorpresa": "preso di sorpresa: nuova frustata",
 		"ferita_profonda": "ferita profonda", "-": "nessun colpo critico", "impigliato": "le fruste si impigliano"}
@@ -1109,6 +1122,7 @@ func _sperona_cavalli(a: Dictionary, d: Dictionary, pen: int, scegli := false) -
 	var tiro := somma(dadi(2, "speronata", a.f))
 	tiro += _mod_falci(a)
 	var p := Dati.ferita_cavallo(tiro)
+	_tabella("ferite_cavalli", tiro, 0, d.f)
 	var car := carro_sq(a)
 	var idx := 0
 	if car >= 0 and P.corsia(car) > P.corsia(d.sq):
@@ -1190,6 +1204,7 @@ func _ferisci_cavallo(d: Dictionary, i: int, p: int, attaccante: String) -> void
 func _sperona_carro(a: Dictionary, d: Dictionary, pen: int) -> void:
 	var tiro := somma(dadi(3, "speronata al carro", a.f)) + int(a.cdm) + pen - _cdm_difesa(d)
 	var r := Dati.danni_carri(tiro)
+	_tabella("danni_carri", tiro, 0, a.f)
 	_evento({"k": "speronata", "f": a.f, "d": d.f})
 	var la := 0 if P.corsia(carro_sq(a)) > P.corsia(carro_sq(d)) else 1   # ruota di a verso d
 	var ld := 1 - la
@@ -1209,6 +1224,7 @@ func _sperona_carro(a: Dictionary, d: Dictionary, pen: int) -> void:
 func _danno_ruota(b: Dictionary, w: int, p: int) -> void:
 	if b.stato != "corre":
 		return
+	_tabella("danno_ruota", _tiro_ruota(p), 0, b.f)
 	b.ruote[w] = int(b.ruote[w]) + p
 	var nome_r := "sinistra" if w == 0 else "destra"
 	_log("La ruota %s di %s prende %d danni (in tutto %d)." % [nome_r, nome(b), p, b.ruote[w]])
@@ -1414,6 +1430,7 @@ func _piazza_relitti() -> void:
 		var b := biga(x.f)
 		var t := somma(dadi(2, "dove cade il carro", x.f))
 		var mv: Array = Dati.RELITTO[t]
+		_tabella("relitto", t, 0, x.f)
 		var sq: int = int(x.da)
 		var L := P.corsia(sq) + int(mv[0])
 		L = clampi(L, 1, 8)
@@ -1483,7 +1500,6 @@ func _continua_fuga(b: Dictionary) -> void:
 		if b.auriga == "trascinato":
 			b._trascinato_mosso = true
 		_evento({"k": "muovi", "f": b.f, "da": da, "a": dest, "come": "fuga"})
-		st.replay.append({"t": st.turno, "f": b.f, "sq": dest})
 		if not relitto_in(dest).is_empty():
 			if b.auriga == "trascinato":
 				_log("L'auriga di %s, trascinato sopra il relitto, muore." % nome(b))

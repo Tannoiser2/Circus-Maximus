@@ -116,15 +116,17 @@ function disegna() {
   const b = biga(f);
   const sc = (stato.scelte || {})[f];
   let h = testa(f, b, s);
+  const scegli = sc && chiave() !== inviata && !s.finita;
   if (s.finita) {
     h += `<div class="box"><h2>Fine della corsa</h2>${(s.classifica || []).map((x, i) => `<div>${i + 1}. ${esc(nomeF(x))}</div>`).join('')}</div>`;
-  } else if (sc && chiave() !== inviata) {
+  } else if (scegli) {
     h += `<div class="box tocca">${scelta(f, b, sc, s)}</div>`;
   } else {
     h += `<div class="box"><p>${attesa(s, f)}</p></div>`;
   }
-  if (b) h += registro(b);
-  h += `<div class="box cronaca">${(s.cronaca || []).slice(-6).map((t) => `<div>${esc(t)}</div>`).join('')}</div>`;
+  // durante una scelta il registro si riduce a una riga, così tutto sta nello schermo senza scorrere
+  if (b && b.preparata !== false) h += scegli ? riassunto(b) : registro(b);
+  h += `<div class="box cronaca">${(s.cronaca || []).slice(scegli ? -2 : -3).map((t) => `<div>${esc(t)}</div>`).join('')}</div>`;
   app.innerHTML = h;
   collega(f, b, sc);
 }
@@ -173,6 +175,12 @@ function registro(b) {
   const fr = Math.max(0, Math.min(1, b.res / Math.max(1, b.res_max)));
   h += `<div class="riga"><span>Resistenza ${Math.max(0, b.res)}/${b.res_max}</span><span class="barra"><b style="width:${fr * 100}%"></b></span></div></div>`;
   return h;
+}
+
+function riassunto(b) {
+  const vsq = b.cavalli.reduce((t, c) => t + (c.morto || c.via ? 0 : Math.max(0, c.v - c.persi)), 0);
+  return `<div class="box"><div class="riga"><span>Squadra ${vsq} · mod. ${b.cdm >= 0 ? '+' : ''}${b.cdm}</span>
+    <span>Resistenza ${Math.max(0, b.res)}/${b.res_max}</span></div></div>`;
 }
 
 const ATT = { frusta_cavalli: 'Frusta i cavalli di', frusta_auriga: "Frusta l'auriga di", sperona_cavalli: 'Sperona i cavalli di', sperona_carro: 'Sperona il carro di' };

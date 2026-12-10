@@ -25,6 +25,7 @@ var _eventi_pub := []
 var _ultimo_salvato := -1
 var replay := false
 var tutorial: Tutorial = null
+var suoni: Suoni
 var _richiesta_mostrata := ""
 
 # nodi della corsa
@@ -47,6 +48,8 @@ func _ready() -> void:
 	rete = Rete.new()
 	add_child(rete)
 	rete.evento.connect(_evento_rete)
+	suoni = Suoni.new()
+	add_child(suoni)
 	anim = Animatore.new()
 	var par = rete.parametri()
 	if par.has("s"):
@@ -341,6 +344,9 @@ func _schermo_corsa() -> void:
 	var vel := Tema.pulsante("Veloce: no", 20, 130)
 	vel.pressed.connect(func(): veloce = not veloce; vel.text = "Veloce: " + ("sì" if veloce else "no"); anim.velocita = 14.0 if veloce else 7.0)
 	barra_alto.add_child(vel)
+	var aud := Tema.pulsante("Suoni: " + ("sì" if suoni.attivi else "no"), 20, 120)
+	aud.pressed.connect(func(): suoni.attiva(not suoni.attivi); aud.text = "Suoni: " + ("sì" if suoni.attivi else "no"))
+	barra_alto.add_child(aud)
 	var reg := Tema.pulsante("Regole", 20, 100)
 	reg.pressed.connect(func(): _regolamento(true))
 	barra_alto.add_child(reg)
@@ -437,8 +443,15 @@ func _chiedi_menu() -> void:
 # ============================================================== ciclo
 
 func _process(dt: float) -> void:
+	suoni.in_corsa = schermo == "corsa" and m != null and not m.st.get("finita", false) or (replay and schermo == "corsa")
 	if schermo != "corsa" or m == null:
 		return
+	var nc := 0
+	for b0 in m.st.bighe:
+		var po = anim.pose(b0.f)
+		if not po.is_empty() and po.get("corre", false):
+			nc += 1
+	suoni.corrono = nc
 	_ripristina_auto()
 	anim.aggiorna(dt)
 	var ev := m.preleva_eventi()
@@ -506,27 +519,31 @@ func _eventi(ev: Array) -> void:
 			"dadi":
 				ultimi_dadi = e.v
 				dadi_vista.mostra(e.v, e.get("motivo", ""), Tema.colore(e.get("f", "")))
-				rete.suono("dado")
+				suoni.suona("dado", -6.0)
 			"tabella":
 				if tab_anim:
 					tab_anim.veloce = veloce
 					tab_anim.aggiungi(e)
 			"ribalta":
-				rete.suono("schianto")
+				suoni.suona("schianto"); suoni.suona("boato", -4.0)
 			"frusta", "frustata":
-				rete.suono("frusta")
+				suoni.suona("frusta", -3.0)
 			"speronata":
-				rete.suono("urto")
+				suoni.suona("urto")
+			"segnalino":
+				suoni.suona("boato", -12.0, 1.1)
 			"arrivo":
-				rete.suono("arrivo")
+				suoni.suona("boato"); suoni.suona("tromba", -4.0)
 			"attiva":
-				rete.suono("zoccoli")
 				if mondo and _chi(e.f) == "schermo":
 					mondo.inquadra_biga(e.f)
 				if registro:
 					registro.mostra(m, e.f)
 			"turno":
-				rete.suono("tromba" if int(e.n) == 1 else "turno")
+				if int(e.n) == 1:
+					suoni.suona("tromba", -2.0)
+				else:
+					suoni.suona("turno", -12.0)
 	if _eventi_pub.size() > 80:
 		_eventi_pub = _eventi_pub.slice(_eventi_pub.size() - 80)
 	if tutorial:

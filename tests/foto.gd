@@ -51,8 +51,8 @@ func _process(_d: float) -> bool:
 				main._regolamento()
 			"preparazione":
 				main._preparazione("locale")
-			"corsa2d", "corsa3d", "registro", "velocita", "rotta", "rotta3d", "vel2":
-				main.vista3d = scenario in ["corsa3d", "rotta3d"]
+			"corsa2d", "corsa3d", "registro", "velocita", "rotta", "rotta3d", "vel2", "polvere3d", "polvere2d":
+				main.vista3d = scenario in ["corsa3d", "rotta3d", "polvere3d"]
 				main._preparazione("locale")
 				for f in main.cfg:
 					main.cfg[f].chi = "computer"
@@ -64,7 +64,7 @@ func _process(_d: float) -> bool:
 				main._preparazione("locale")
 				main._inizia()
 	# per le corse: si fa giocare il computer anche per il giocatore finché non passano i turni voluti
-	if scenario in ["corsa2d", "corsa3d", "registro", "rotta", "rotta3d", "vel2"] and main.m != null and n > 3 and fermo < 0:
+	if scenario in ["corsa2d", "corsa3d", "registro", "rotta", "rotta3d", "vel2", "polvere3d", "polvere2d"] and main.m != null and n > 3 and fermo < 0:
 		var att = main.m.in_attesa()
 		if att.size() > 0 and main.cfg[att[0]].chi == "schermo":
 			var tipo: String = main.m.st.richiesta.tipo
@@ -104,6 +104,23 @@ func _process(_d: float) -> bool:
 		print("DOPO usati ", b2.mf_usati, " di ", b2.mf, " richiesta ", main.m.st.richiesta.get("tipo", ""), " attiva ", main.m.st.attiva, " evid ", main.tav.evidenzia.size() if main.tav else -1, " opz ", main.m.opzioni_passo(b2).map(func(o): return o.k), " sq ", b2.sq)
 		_salva(uscita.replace(".png", "_dopo.png"))
 		quit()
+	if scenario.begins_with("polvere") and fermo > 0:
+		if n == fermo + 5:
+			main._replay()
+			main.anim.ritmo = 0.08
+		if n == fermo + 40 and main.mondo:
+			main.mondo.segui = "russata"
+			main.mondo.dist = 26.0
+			main.mondo.pitch = deg_to_rad(28)
+			main.mondo._aggiorna_cam()
+		if n == fermo + 70:
+			if main.mondo:
+				for f in main.mondo.quadrighe:
+					var q = main.mondo.quadrighe[f]
+					print("POLVERE ", f, " corre ", main.anim.pose(f).get("corre"), " emit ", q.polvere.emitting, " vis ", q.nodo.visible, " tempo ", main.anim.tempo)
+			_salva(uscita)
+			quit()
+		return false
 	if fermo > 0 and n == fermo + 40 and not scenario.begins_with("rotta"):
 		attesa = n
 	if n == attesa:

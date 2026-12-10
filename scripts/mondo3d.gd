@@ -324,33 +324,36 @@ func _crea_quadriga(b: Dictionary) -> Dictionary:
 
 ## Sabbia che si alza dietro gli zoccoli e le ruote quando la quadriga corre.
 func _polvere(forza := 1.0) -> CPUParticles3D:
+	# nuvola chiara e lunga: le particelle restano dove nascono (coordinate del mondo) e si allargano,
+	# così dietro ogni quadriga resta una scia di sabbia sollevata che svanisce in qualche secondo
 	var p := CPUParticles3D.new()
-	p.amount = int(70 * forza)
-	p.lifetime = 1.5
+	p.amount = int(220 * forza)
+	p.lifetime = 3.2
 	p.emitting = false
 	p.local_coords = false
-	p.position = Vector3(0, 0.15, 0.7)
+	p.position = Vector3(0, 0.2, 0.9)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.9, 0.05, 0.5)
-	p.direction = Vector3(0, 0.8, 1.0)
-	p.spread = 35.0
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 1.8
-	p.gravity = Vector3(0, -0.25, 0)
-	p.damping_min = 0.6
-	p.damping_max = 1.2
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.1
+	p.emission_box_extents = Vector3(1.1, 0.1, 0.7)
+	p.direction = Vector3(0, 0.55, 1.0)
+	p.spread = 40.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.8
+	p.gravity = Vector3(0, -0.12, 0)
+	p.damping_min = 0.5
+	p.damping_max = 1.0
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.4
 	var cs := Curve.new()
-	cs.add_point(Vector2(0, 0.35))
-	cs.add_point(Vector2(1, 1.6))
+	cs.add_point(Vector2(0, 0.4))
+	cs.add_point(Vector2(0.4, 1.6))
+	cs.add_point(Vector2(1, 2.8))
 	p.scale_amount_curve = cs
 	var g := Gradient.new()
-	g.set_color(0, Color(0.84, 0.74, 0.56, 0.7))
-	g.set_color(1, Color(0.84, 0.74, 0.56, 0.0))
+	g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	g.colors = PackedColorArray([Color(0.80, 0.73, 0.62, 0.95), Color(0.78, 0.72, 0.62, 0.7), Color(0.76, 0.71, 0.63, 0.0)])
 	p.color_ramp = g
 	var q := QuadMesh.new()
-	q.size = Vector2(0.9, 0.9)
+	q.size = Vector2(1.3, 1.3)
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

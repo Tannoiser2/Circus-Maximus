@@ -63,15 +63,15 @@ func _process(d: float) -> void:
 			if po.is_empty() or not po.get("corre", false):
 				continue
 			var prima: Vector2 = _ultimo_sbuffo.get(b.f, Vector2(-9999, -9999))
-			if prima.distance_to(po.squadra) > 26.0:
+			if prima.distance_to(po.squadra) > 14.0:
 				_ultimo_sbuffo[b.f] = po.squadra
 				var dietro: Vector2 = (po.carro - po.squadra)
-				for k in 2:
-					var j := Vector2(randf_range(-22, 22), randf_range(-22, 22))
-					sbuffi.append([po.squadra + dietro * 0.35 + j, 0.0, randf_range(0.7, 1.2), randf_range(16, 26)])
-				sbuffi.append([po.carro + dietro * 0.3, 0.0, randf_range(0.8, 1.3), randf_range(18, 30)])
-	if sbuffi.size() > 240:
-		sbuffi = sbuffi.slice(sbuffi.size() - 240)
+				for k in 3:
+					var j := Vector2(randf_range(-30, 30), randf_range(-30, 30))
+					sbuffi.append([po.squadra + dietro * 0.35 + j, 0.0, randf_range(1.6, 2.6), randf_range(20, 32)])
+				sbuffi.append([po.carro + dietro * 0.4 + Vector2(randf_range(-20, 20), randf_range(-20, 20)), 0.0, randf_range(1.8, 2.8), randf_range(24, 36)])
+	if sbuffi.size() > 600:
+		sbuffi = sbuffi.slice(sbuffi.size() - 600)
 	queue_redraw()
 
 func trasformazione() -> Transform2D:
@@ -145,7 +145,7 @@ func _draw() -> void:
 	# sabbia sollevata
 	for x in sbuffi:
 		var u: float = x[1] / x[2]
-		draw_circle(x[0], x[3] * (1.0 + u * 1.6), Color(0.86, 0.76, 0.56, 0.5 * (1.0 - u)))
+		draw_circle(x[0], x[3] * (1.0 + u * 2.4), Color(0.97, 0.92, 0.80, 0.62 * (1.0 - u) * (1.0 - u * 0.3)))
 	# bighe
 	for b in m.st.bighe:
 		if not anim.replay and b.stato in ["eliminata", "arrivata"] and not anim.stato.get(b.f, {}).get("mosso", false):

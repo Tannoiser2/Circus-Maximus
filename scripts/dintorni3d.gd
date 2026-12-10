@@ -70,14 +70,53 @@ func _scatola(pos: Vector3, size: Vector3, m: Material, yaw := 0.0) -> MeshInsta
 
 # ------------------------------------------------------------------ terreno
 
+## Intorno allo stadio: prato, e una strada lastricata che gira tutto attorno alle arcate.
 func _terreno() -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(900, 900)
 	mi.mesh = pm
-	mi.material_override = mat.terra
+	var prato := mat.prato.duplicate() as StandardMaterial3D
+	var n := NoiseTexture2D.new()
+	n.width = 256
+	n.height = 256
+	n.seamless = true
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.05
+	n.noise = fn
+	var g := Gradient.new()
+	g.set_color(0, Color(0.33, 0.40, 0.22))
+	g.set_color(1, Color(0.45, 0.50, 0.28))
+	n.color_ramp = g
+	prato.albedo_texture = n
+	prato.albedo_color = Color.WHITE
+	prato.uv1_scale = Vector3(90, 90, 1)
+	mi.material_override = prato
 	mi.position = _p(P.W * 0.5, P.H * 0.5, -0.06)
 	radice.add_child(mi)
+	var lastr := StandardMaterial3D.new()
+	lastr.albedo_texture = _texture_lastricato()
+	lastr.roughness = 0.95
+	var r_fuori := Circo3D.R_ESTERNO + 22.0 + 34.0 * 10 + 30.0
+	circo._fascia(r_fuori - 10.0, r_fuori + 300.0, 0.0, 4.0, -0.03, lastr, 0.12)
+
+## Lastre di pietra irregolari con le fughe scure.
+func _texture_lastricato() -> ImageTexture:
+	var w := 256
+	var im := Image.create(w, w, false, Image.FORMAT_RGB8)
+	im.fill(Color(0.36, 0.33, 0.29))
+	var y := 0
+	while y < w:
+		var hh := rng.randi_range(28, 48)
+		var x := -rng.randi_range(0, 40)
+		while x < w:
+			var ww := rng.randi_range(36, 70)
+			var c := Color(0.62, 0.58, 0.51).lerp(Color(0.72, 0.68, 0.6), rng.randf())
+			im.fill_rect(Rect2i(maxi(0, x + 2), y + 2, mini(ww - 4, w - maxi(0, x + 2)), mini(hh - 4, w - y - 2)), c)
+			x += ww
+		y += hh
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
 
 # ------------------------------------------------------------------ edifici
 

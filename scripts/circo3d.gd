@@ -226,13 +226,18 @@ func _parete(r: float, u0: float, u1: float, h0: float, h1: float, materiale: Ma
 const U_APERTURA := 3.566     # da qui la curva sinistra è aperta verso la griglia di partenza
 
 func _arena() -> void:
-	# sabbia su tutto lo stadio e sulla zona dei cancelli
+	# sabbia solo dentro lo stadio (fino al muro degli spalti) e sulla zona dei cancelli di partenza
+	_fascia(0.0, R_ESTERNO + 30.0, 0.0, 4.0, -0.01, mat.sabbia, 0.02)
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(P.W * K + 30.0, P.H * K + 30.0)
+	var a := Vector2(40, 1120)
+	var b := Vector2(1700, 2080)
+	pm.size = Vector2((b.x - a.x) * K, (b.y - a.y) * K)
 	mi.mesh = pm
-	mi.material_override = mat.sabbia
-	mi.position = a3d.call(Vector2(P.W * 0.5, P.H * 0.5), -0.01)
+	var ms := (mat.sabbia as StandardMaterial3D).duplicate()
+	ms.uv1_scale = Vector3(pm.size.x / 6.5, pm.size.y / 6.5, 1)
+	mi.material_override = ms
+	mi.position = a3d.call((a + b) * 0.5, -0.012)
 	radice.add_child(mi)
 
 ## Le caselle tracciate sulla sabbia (righe scure) e la griglia di partenza (gesso).

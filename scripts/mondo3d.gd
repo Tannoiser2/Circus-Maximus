@@ -44,8 +44,7 @@ var perc_lab: Label3D
 var segnalini := {"uova": [], "delfini": []}
 var scene := {}
 var segui := ""
-var _tocchi := {}
-var _gesto := {}
+var tocco := ToccoMappa.new()
 var _trascinato := false
 var _premuto := Vector2.ZERO
 var _destro := false
@@ -639,40 +638,20 @@ func inquadra_biga(f: String) -> void:
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if ev is InputEventScreenTouch:
-		if ev.pressed:
-			_tocchi[ev.index] = ev.position
-			if _tocchi.size() == 1:
-				_premuto = ev.position
-				_trascinato = false
-			_gesto = {}
-		else:
-			_tocchi.erase(ev.index)
-			if _tocchi.is_empty() and not _trascinato:
-				tocco_dito = true
-				_tocco(ev.position)
-			_gesto = {}
-		accept_event()
-		return
-	if ev is InputEventScreenDrag:
-		var prima: Vector2 = _tocchi.get(ev.index, ev.position)
-		_tocchi[ev.index] = ev.position
-		if _tocchi.size() == 1:
-			if ev.position.distance_to(_premuto) > 12:
-				_trascinato = true
-			_sposta(ev.position - prima)
-		elif _tocchi.size() >= 2:
-			_trascinato = true
-			var k := _tocchi.keys()
-			var a: Vector2 = _tocchi[k[0]]
-			var b: Vector2 = _tocchi[k[1]]
-			if _gesto.is_empty():
-				_gesto = {"d": a.distance_to(b), "ang": (b - a).angle(), "dist": dist, "yaw": yaw, "y": (a.y + b.y) * 0.5, "pitch": pitch}
-			else:
-				dist = _gesto.dist * _gesto.d / maxf(1.0, a.distance_to(b))
-				yaw = _gesto.yaw - ((b - a).angle() - _gesto.ang)
-				pitch = _gesto.pitch + ((a.y + b.y) * 0.5 - _gesto.y) * 0.004
-				_aggiorna_cam()
+	# tocco: un dito sposta, due dita pizzicano, ruotano come le dita e (salendo o scendendo insieme) inclinano;
+	# dopo un gesto a due dita il dito rimasto non sposta finché non si alzano tutte le dita
+	var g := tocco.evento(ev)
+	if not g.is_empty():
+		if g["clic"]:
+			tocco_dito = true
+			_tocco(g["centro"])
+		if g["dita"] >= 2 or g["zoom"] != 1.0 or g["ruota"] != 0.0:
+			dist /= g["zoom"]
+			yaw += g["ruota"]                 # la mappa gira come le dita
+			pitch += g["inclina"] * 0.004     # dita che salgono: vista più radente
+			_aggiorna_cam()
+		if g["sposta"] != Vector2.ZERO:
+			_sposta(g["sposta"])
 		accept_event()
 		return
 	if ev is InputEventMouseButton:
@@ -686,14 +665,14 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.pressed:
 				_premuto = ev.position
 				_trascinato = false
-			elif not _trascinato and _tocchi.is_empty():
+			elif not _trascinato and not tocco.attivo():
 				tocco_dito = false
 				_tocco(ev.position)
 		elif ev.button_index == MOUSE_BUTTON_RIGHT:
 			_destro = ev.pressed
 		accept_event()
 	elif ev is InputEventMouseMotion:
-		if ev.button_mask == 0 and _tocchi.is_empty() and not _destro:
+		if ev.button_mask == 0 and not tocco.attivo() and not _destro:
 			var sq := _casella_evidenziata(_a_terra(ev.position))
 			if sq != _sopra:
 				_sopra = sq
@@ -702,7 +681,7 @@ func _gui_input(ev: InputEvent) -> void:
 			yaw -= ev.relative.x * 0.006
 			pitch += ev.relative.y * 0.004
 			_aggiorna_cam()
-		elif ev.button_mask & MOUSE_BUTTON_MASK_LEFT and _tocchi.is_empty():
+		elif ev.button_mask & MOUSE_BUTTON_MASK_LEFT and not tocco.attivo():
 			if ev.position.distance_to(_premuto) > 8:
 				_trascinato = true
 			if _trascinato:

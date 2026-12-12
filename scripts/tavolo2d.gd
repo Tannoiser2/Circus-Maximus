@@ -23,8 +23,7 @@ var scelta := ""            # fazione selezionata
 var zoom := 0.3
 var centro_vista := Vector2(2930, 1450)
 var rot := 0.0
-var _tocchi := {}
-var _gesto_iniziale := {}
+var tocco := ToccoMappa.new()
 var _trascinato := false
 var _premuto := Vector2.ZERO
 var _destro := false
@@ -180,41 +179,18 @@ func _gui_input(ev: InputEvent) -> void:
 	# il dito arriva già come tocco: il mouse «emulato» dallo stesso dito si ignora (niente doppio tocco)
 	if ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if ev is InputEventScreenTouch:
-		if ev.pressed:
-			_tocchi[ev.index] = ev.position
-			if _tocchi.size() == 1:
-				_premuto = ev.position
-				_trascinato = false
-			_gesto_iniziale = {}
-		else:
-			_tocchi.erase(ev.index)
-			if _tocchi.is_empty() and not _trascinato:
-				tocco_dito = true
-				_tocco(ev.position)
-			_gesto_iniziale = {}
-		accept_event()
-		return
-	if ev is InputEventScreenDrag:
-		var prima: Vector2 = _tocchi.get(ev.index, ev.position)
-		_tocchi[ev.index] = ev.position
-		if _tocchi.size() == 1:
-			if ev.position.distance_to(_premuto) > 12:
-				_trascinato = true
-			_sposta(ev.position - prima)
-		elif _tocchi.size() >= 2:
-			_trascinato = true
-			var k := _tocchi.keys()
-			var a: Vector2 = _tocchi[k[0]]
-			var b: Vector2 = _tocchi[k[1]]
-			if _gesto_iniziale.is_empty():
-				_gesto_iniziale = {"d": a.distance_to(b), "ang": (b - a).angle(), "zoom": zoom, "rot": rot}
-			else:
-				var mezzo := (a + b) * 0.5
-				var fisso := a_tabellone(mezzo)
-				zoom = clampf(_gesto_iniziale.zoom * a.distance_to(b) / maxf(1.0, _gesto_iniziale.d), 0.08, 2.5)
-				rot = _gesto_iniziale.rot + ((b - a).angle() - _gesto_iniziale.ang)
-				centro_vista += fisso - a_tabellone(mezzo)
+	# tocco: un dito sposta, due dita pizzicano e ruotano come le dita; il punto del tabellone sotto le dita
+	# resta sotto le dita. Dopo un gesto a due dita il dito rimasto non sposta finché non si alzano tutte le dita
+	var g := tocco.evento(ev)
+	if not g.is_empty():
+		if g["clic"]:
+			tocco_dito = true
+			_tocco(g["centro"])
+		var fisso := a_tabellone(g["centro"] - g["sposta"])
+		zoom = clampf(zoom * g["zoom"], 0.08, 2.5)
+		rot += g["ruota"]
+		centro_vista += fisso - a_tabellone(g["centro"])
+		queue_redraw()
 		accept_event()
 		return
 	if ev is InputEventMouseButton:
@@ -226,19 +202,19 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.pressed:
 				_premuto = ev.position
 				_trascinato = false
-			elif not _trascinato and _tocchi.is_empty():
+			elif not _trascinato and not tocco.attivo():
 				tocco_dito = false
 				_tocco(ev.position)
 		elif ev.button_index == MOUSE_BUTTON_RIGHT:
 			_destro = ev.pressed
 		accept_event()
 	elif ev is InputEventMouseMotion:
-		if ev.button_mask == 0 and _tocchi.is_empty():
+		if ev.button_mask == 0 and not tocco.attivo():
 			var sq := _casella_evidenziata(a_tabellone(ev.position))
 			if sq != _sopra:
 				_sopra = sq
 				casella_sopra.emit(sq)
-		if ev.button_mask & MOUSE_BUTTON_MASK_LEFT and _tocchi.is_empty():
+		if ev.button_mask & MOUSE_BUTTON_MASK_LEFT and not tocco.attivo():
 			if ev.position.distance_to(_premuto) > 8:
 				_trascinato = true
 			if _trascinato:
@@ -254,7 +230,8 @@ func _gui_input(ev: InputEvent) -> void:
 		_sposta(-ev.delta * 12.0)
 
 func _sposta(d: Vector2) -> void:
-	centro_vista -= trasformazione().basis_xform_inv(d)
+	# basis_xform_inv vale solo senza scala: con lo zoom serve l'inversa vera (il tabellone segue il puntatore)
+	centro_vista -= trasformazione().affine_inverse().basis_xform(d)
 
 func _zoom_a(p: Vector2, f: float) -> void:
 	var fisso := a_tabellone(p)
